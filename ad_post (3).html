@@ -1,0 +1,2228 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AD POST 尾牙一番賞抽獎平台｜多人即時連線抽獎系統</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts: Noto Sans TC 與 Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- 引入 Canvas Confetti 紙花特效 -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- 引入 QRCode.js 生成大螢幕掃碼 QR Code -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        /* AD POST 清新水藍 SaaS 基礎設定 */
+        body {
+            font-family: 'Plus Jakarta Sans', 'Noto Sans TC', sans-serif;
+            background-color: #F7FAFC;
+            color: #1E293B;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* AD POST 主視覺水藍漸層 */
+        .adpost-gradient {
+            background: linear-gradient(135deg, #46C2CB 0%, #2EB5C0 55%, #1CA3B0 100%);
+        }
+
+        .adpost-gradient-soft {
+            background: linear-gradient(135deg, rgba(70, 194, 203, 0.12) 0%, rgba(28, 163, 176, 0.06) 100%);
+        }
+
+        /* 玻璃擬態膠囊按鈕 */
+        .glass-pill-btn {
+            background: rgba(255, 255, 255, 0.22);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1.5px solid rgba(255, 255, 255, 0.65);
+            color: #FFFFFF;
+            transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .glass-pill-btn:hover {
+            background: rgba(255, 255, 255, 0.35);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(28, 163, 176, 0.35);
+        }
+
+        /* 實心主按鈕 (水藍 SaaS 風格) */
+        .saas-btn-primary {
+            background: linear-gradient(135deg, #38BDF8 0%, #2EB5C0 50%, #0EA5E9 100%);
+            background-size: 200% auto;
+            color: #FFFFFF;
+            font-weight: 700;
+            box-shadow: 0 4px 14px rgba(46, 181, 192, 0.38);
+            transition: all 0.22s ease;
+        }
+
+        .saas-btn-primary:hover:not(:disabled) {
+            background-position: right center;
+            transform: translateY(-1.5px);
+            box-shadow: 0 6px 20px rgba(46, 181, 192, 0.5);
+        }
+
+        .saas-btn-primary:disabled {
+            background: #CBD5E1;
+            color: #64748B;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* 大獎暖金高光按鈕 */
+        .gold-highlight-btn {
+            background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%);
+            color: #451A03;
+            font-weight: 800;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.38);
+            transition: all 0.2s ease;
+        }
+
+        .gold-highlight-btn:hover:not(:disabled) {
+            transform: translateY(-1.5px);
+            box-shadow: 0 6px 20px rgba(245, 158, 11, 0.52);
+        }
+
+        /* SaaS 懸浮白底卡片 */
+        .saas-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.05), 0 4px 10px -2px rgba(15, 23, 42, 0.02);
+        }
+
+        /* AD POST 淺灰圓形數據徽章 */
+        .stat-circle-badge {
+            background: #F1F5F9;
+            border: 1px solid #E2E8F0;
+            border-radius: 9999px;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .stat-circle-badge:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px rgba(46, 181, 192, 0.14);
+        }
+
+        /* 清新水藍質感籤紙樣式 */
+        .kuji-ticket {
+            background: linear-gradient(145deg, #FFFFFF 0%, #F0FDFA 100%);
+            color: #0F172A;
+            border: 1.5px solid #99F6E4;
+            position: relative;
+            transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 10px rgba(46, 181, 192, 0.12);
+            user-select: none;
+        }
+
+        /* 籤紙左側虛線撕口效果 */
+        .kuji-ticket::after {
+            content: '';
+            position: absolute;
+            top: 6px;
+            bottom: 6px;
+            left: 28%;
+            border-left: 1.5px dashed #2EB5C0;
+            opacity: 0.65;
+        }
+
+        .kuji-ticket:hover:not(.drawn) {
+            transform: translateY(-4px) scale(1.03);
+            box-shadow: 0 12px 22px rgba(46, 181, 192, 0.28);
+            border-color: #2EB5C0;
+            background: linear-gradient(145deg, #FFFFFF 0%, #CCFBF1 100%);
+            z-index: 10;
+        }
+
+        /* 已抽出的籤紙 */
+        .kuji-ticket.drawn {
+            background: #F1F5F9;
+            border: 1px dashed #CBD5E1;
+            color: #94A3B8;
+            box-shadow: none;
+            cursor: default;
+        }
+        .kuji-ticket.drawn::after {
+            display: none;
+        }
+
+        /* 擬真撕開動畫 */
+        @keyframes peelTop {
+            0% { transform: rotateX(0deg) translateY(0) scale(1); opacity: 1; filter: brightness(1); }
+            30% { transform: rotateX(-35deg) translateY(-8px) scale(1.04); opacity: 1; filter: brightness(1.6); }
+            65% { transform: rotateX(-115deg) translateY(-28px) scale(0.95); opacity: 0.85; filter: brightness(2); }
+            100% { transform: rotateX(-195deg) translateY(-65px) scale(0.8); opacity: 0; }
+        }
+
+        @keyframes popReveal {
+            0% { transform: scale(0.45) rotate(-4deg); opacity: 0; filter: brightness(1.8); }
+            55% { transform: scale(1.12) rotate(1.5deg); opacity: 1; filter: brightness(1.2); }
+            80% { transform: scale(0.96) rotate(-0.5deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; filter: brightness(1); }
+        }
+
+        /* 炫砲光束與衝擊波動畫 */
+        @keyframes shockwaveExpand {
+            0% { transform: translate(-50%, -50%) scale(0.1); opacity: 1; border-width: 12px; }
+            70% { opacity: 0.75; border-width: 4px; }
+            100% { transform: translate(-50%, -50%) scale(3.2); opacity: 0; border-width: 1px; }
+        }
+
+        @keyframes laserSpin {
+            0% { transform: translate(-50%, -50%) rotate(0deg) scale(0.4); opacity: 0; }
+            25% { opacity: 0.95; }
+            75% { opacity: 0.85; }
+            100% { transform: translate(-50%, -50%) rotate(140deg) scale(1.8); opacity: 0; }
+        }
+
+        @keyframes flashBurst {
+            0% { opacity: 0.95; }
+            100% { opacity: 0; }
+        }
+
+        @keyframes screenShake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            15% { transform: translate(-6px, -4px) rotate(-1deg); }
+            30% { transform: translate(6px, 3px) rotate(1deg); }
+            45% { transform: translate(-5px, 4px) rotate(-0.8deg); }
+            60% { transform: translate(5px, -3px) rotate(0.8deg); }
+            75% { transform: translate(-3px, 2px) rotate(-0.4deg); }
+        }
+
+        .animate-peel {
+            animation: peelTop 0.65s forwards cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-origin: top center;
+        }
+
+        .animate-reveal {
+            animation: popReveal 0.55s forwards cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .animate-shake {
+            animation: screenShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+        }
+
+        .laser-rays-overlay {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 150vmax;
+            height: 150vmax;
+            background: repeating-conic-gradient(
+                from 0deg,
+                rgba(46, 181, 192, 0.45) 0deg 8deg,
+                transparent 8deg 20deg,
+                rgba(251, 191, 36, 0.55) 20deg 26deg,
+                transparent 26deg 40deg
+            );
+            pointer-events: none;
+            z-index: 60;
+            animation: laserSpin 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .shockwave-ring {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 240px;
+            height: 240px;
+            border-radius: 9999px;
+            border: 8px solid #38BDF8;
+            box-shadow: 0 0 35px #2EB5C0, inset 0 0 25px #FBBF24;
+            pointer-events: none;
+            z-index: 61;
+            animation: shockwaveExpand 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .screen-flash-overlay {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #FFFFFF 0%, rgba(56, 189, 248, 0.65) 55%, transparent 100%);
+            pointer-events: none;
+            z-index: 62;
+            animation: flashBurst 0.5s ease-out forwards;
+        }
+
+        #qrcode-box img, #qrcode-box canvas {
+            margin: 0 auto;
+            border-radius: 10px;
+        }
+
+        /* 自訂清爽捲軸 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #2EB5C0;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ========================================== -->
+    <!-- 全域連線載入遮罩 -->
+    <!-- ========================================== -->
+    <div id="loading-overlay" class="fixed inset-0 bg-white z-[100] flex flex-col items-center justify-center p-6 text-center">
+        <div class="w-14 h-14 border-4 border-[#2EB5C0] border-t-transparent rounded-full animate-spin mb-4"></div>
+        <h2 class="text-xl font-black text-slate-800 tracking-wide">正在連線至 AD POST 雲端抽獎池...</h2>
+        <p class="text-xs text-slate-500 mt-1.5">同步即時賞品資料與防重複搶籤鎖定機制</p>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 畫面 0：AD POST 官網風格 Hero 入口分流畫面 -->
+    <!-- ========================================== -->
+    <div id="view-landing" class="hidden flex-col min-h-screen bg-white">
+        <!-- 上半部：水藍漸層主視覺區塊 + 頂部導覽列 -->
+        <div class="adpost-gradient text-white relative pt-4 pb-24 sm:pb-32">
+            <!-- 頂部導覽列 (純文字品牌名稱，無 Logo 圖示) -->
+            <nav class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between mb-10 sm:mb-14">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-xl sm:text-2xl font-extrabold tracking-wider">AD POST</span>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-4 text-xs sm:text-sm font-bold">
+                    <button onclick="switchMode('host')" class="hidden md:inline-block hover:text-teal-100 transition">大螢幕投影</button>
+                    <button onclick="switchMode('player')" class="hidden md:inline-block hover:text-teal-100 transition">抽獎</button>
+                    <span class="px-3 py-1 rounded-full bg-white/25 border border-white/50 text-xs font-extrabold flex items-center gap-1 shadow-sm">
+                        <span class="w-2 h-2 rounded-full bg-emerald-300 animate-ping"></span> +100P 幸運值
+                    </span>
+                </div>
+            </nav>
+
+            <!-- Hero 雙欄主內容 -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                <!-- 左側：大字白體主標、更新文案、半透明玻璃膠囊按鈕 -->
+                <div class="lg:col-span-6 text-center lg:text-left space-y-5">
+                    <h1 id="landing-event-title" class="text-3xl sm:text-4xl lg:text-[42px] font-black leading-tight tracking-tight drop-shadow-sm">
+                        AD POST 尾牙一番賞抽獎平台
+                    </h1>
+                    <p class="text-white/95 text-lg sm:text-xl max-w-xl mx-auto lg:mx-0 leading-relaxed font-extrabold tracking-wide">
+                        adpost尾牙大獎不要停
+                    </p>
+
+                    <!-- 半透明玻璃膠囊按鈕組 -->
+                    <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
+                        <button onclick="switchMode('player')" class="w-full sm:w-auto glass-pill-btn px-8 py-3.5 rounded-full font-extrabold text-base flex items-center justify-center gap-2.5 shadow-lg">
+                            <span>抽獎</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                        </button>
+
+                        <button onclick="switchMode('host')" class="w-full sm:w-auto bg-white text-[#1CA3B0] hover:bg-teal-50 px-7 py-3.5 rounded-full font-extrabold text-base flex items-center justify-center gap-2 shadow-lg transition transform hover:-translate-y-0.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+                            <span>我是主持人 / 大螢幕投影</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 右側：仿 AD POST 官網懸浮白底系統視窗卡片預覽 -->
+                <div class="lg:col-span-6">
+                    <div class="bg-white text-slate-800 rounded-2xl shadow-2xl border border-white/60 overflow-hidden relative">
+                        <!-- 仿視窗頂部列 -->
+                        <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-100 flex items-center justify-between">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                                <span class="ml-2 text-xs font-extrabold text-[#2EB5C0]">AD POST</span>
+                            </div>
+                            <div class="flex items-center gap-3 text-[11px] font-bold text-slate-400">
+                                <span class="text-slate-700 border-b-2 border-[#2EB5C0] pb-0.5">即時獎池總覽</span>
+                                <span>中獎名單</span>
+                            </div>
+                        </div>
+
+                        <!-- 仿視窗內部獎項預覽 -->
+                        <div class="p-5 relative">
+                            <!-- 左上角品牌端/大獎標籤 -->
+                            <div class="inline-block bg-[#2EB5C0] text-white text-xs font-extrabold px-3 py-1 rounded-r-full -ml-5 mb-3 shadow-sm">
+                                即時賞品看板預覽
+                            </div>
+
+                            <div id="landing-preview-prizes" class="space-y-2.5">
+                                <!-- 由 JS 動態填入當前真實獎池前 3 項 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部純白大圓弧波浪過渡 (SVG Curved Wave Divider) -->
+            <div class="absolute bottom-0 left-0 right-0 overflow-hidden leading-none pointer-events-none">
+                <svg class="w-full h-12 sm:h-20 text-white" viewBox="0 0 1440 120" preserveAspectRatio="none">
+                    <path fill="currentColor" d="M0,96 C480,0 960,0 1440,96 L1440,120 L0,120 Z"></path>
+                </svg>
+            </div>
+        </div>
+
+        <!-- 下半部：純白底色與 3 個 AD POST 標誌性淺灰圓形數據統計徽章 -->
+        <div class="flex-grow bg-white py-8 sm:py-12 px-4">
+            <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-6 sm:gap-12">
+                <!-- 圓形徽章 1：總籤數 -->
+                <div class="stat-circle-badge w-36 h-36 sm:w-44 sm:h-44 flex flex-col items-center justify-center text-center p-4">
+                    <div class="text-2xl sm:text-4xl font-black text-slate-800 tracking-tight">
+                        <span id="landing-stat-total">30</span><span class="text-lg sm:text-2xl text-[#2EB5C0]">張</span>
+                    </div>
+                    <div class="text-xs sm:text-sm font-bold text-slate-500 mt-1">獎池總籤數</div>
+                </div>
+
+                <!-- 圓形徽章 2：剩餘大獎 -->
+                <div class="stat-circle-badge w-36 h-36 sm:w-44 sm:h-44 flex flex-col items-center justify-center text-center p-4">
+                    <div class="text-2xl sm:text-4xl font-black text-amber-500 tracking-tight">
+                        <span id="landing-stat-grand">3</span><span class="text-lg sm:text-2xl">項</span>
+                    </div>
+                    <div class="text-xs sm:text-sm font-bold text-slate-500 mt-1">剩餘頭獎/大獎</div>
+                </div>
+
+                <!-- 圓形徽章 3：即時剩餘可抽 -->
+                <div class="stat-circle-badge w-36 h-36 sm:w-44 sm:h-44 flex flex-col items-center justify-center text-center p-4">
+                    <div class="text-2xl sm:text-4xl font-black text-[#2EB5C0] tracking-tight">
+                        <span id="landing-stat-remaining">30</span><span class="text-lg sm:text-2xl">張</span>
+                    </div>
+                    <div class="text-xs sm:text-sm font-bold text-slate-500 mt-1">目前可抽張數</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 畫面 1：主持人 / 大螢幕投影模式 (Host View) -->
+    <!-- ========================================== -->
+    <div id="view-host" class="hidden flex-col min-h-screen bg-[#F7FAFC]">
+        <!-- 頂部 AD POST 風格水藍漸層導覽列 -->
+        <header class="adpost-gradient text-white shadow-md sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <button onclick="switchMode('landing')" class="flex items-center bg-white/20 hover:bg-white/30 border border-white/40 px-3.5 py-2 rounded-xl transition" title="返回首頁">
+                        <span class="font-extrabold text-sm tracking-wider">AD POST</span>
+                    </button>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 id="host-event-title" class="text-base sm:text-xl md:text-2xl font-black tracking-tight text-white">
+                                AD POST 尾牙一番賞抽獎平台
+                            </h1>
+                            <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 border border-white/40 text-white text-xs font-bold">
+                                <span class="w-2 h-2 rounded-full bg-emerald-300 animate-ping"></span> 即時連線中
+                            </span>
+                        </div>
+                        <p class="text-xs text-white/90 flex flex-wrap items-center gap-2 mt-0.5 font-medium">
+                            <span>每人限抽：<strong id="host-limit-text" class="underline">1 次</strong></span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 右側膠囊操作按鈕 -->
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleSound()" class="glass-pill-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                        <svg id="host-sound-svg" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm4.54 3.46a5 5 0 010 7.07m2.83-9.9a9 9 0 010 12.73"/></svg>
+                        <span class="hidden sm:inline" id="host-sound-text">音效開啟</span>
+                    </button>
+
+                    <button onclick="openHostHistoryModal()" class="glass-pill-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                        <span>中獎紀錄</span>
+                        <span id="host-history-badge" class="bg-white text-[#1CA3B0] text-xs px-2 py-0.2 rounded-full font-black">0</span>
+                    </button>
+
+                    <button onclick="openHostSettingsWithGuard()" class="bg-white text-[#1CA3B0] hover:bg-teal-50 px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold shadow-sm flex items-center gap-1.5 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <span>主持人後台</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 大螢幕主體內容 -->
+        <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+            
+            <!-- 左側 4 欄：QR Code 掃碼卡片 + 3個圓形數據徽章 + 賞品一覽看板 -->
+            <section class="lg:col-span-4 flex flex-col gap-4">
+                <!-- 手機掃碼加入卡片 -->
+                <div class="saas-card rounded-2xl p-5 text-center relative overflow-hidden">
+                    <div class="absolute top-0 left-0 right-0 h-1.5 adpost-gradient"></div>
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-[#1CA3B0] text-xs font-extrabold mb-2">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+                        同事請用手機掃碼加入抽獎
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200/80 p-3 rounded-2xl inline-block my-1.5">
+                        <div id="qrcode-box" class="w-36 h-36 sm:w-40 sm:h-40 flex items-center justify-center"></div>
+                    </div>
+
+                    <div class="flex items-center justify-center gap-2 mt-2">
+                        <button onclick="copyPlayerUrl()" class="saas-btn-primary px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                            複製同事抽獎連結
+                        </button>
+                        <button onclick="switchMode('player')" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                            預覽手機版
+                        </button>
+                    </div>
+
+                    <div id="host-passcode-hint" class="hidden mt-3 text-xs bg-amber-50 text-amber-800 py-1.5 px-3 rounded-xl border border-amber-200 font-bold">
+                        入場通行碼：<strong id="host-passcode-display" class="text-base tracking-widest text-amber-600"></strong>
+                    </div>
+
+                    <!-- 3 個 AD POST 風格圓形數據統計徽章 -->
+                    <div class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-100">
+                        <div class="stat-circle-badge aspect-square flex flex-col items-center justify-center p-1">
+                            <span id="host-remaining" class="text-lg sm:text-xl font-black text-[#1CA3B0]">0</span>
+                            <span class="text-[11px] font-bold text-slate-500">剩餘張數</span>
+                        </div>
+                        <div class="stat-circle-badge aspect-square flex flex-col items-center justify-center p-1">
+                            <span id="host-drawn-count" class="text-lg sm:text-xl font-black text-slate-700">0</span>
+                            <span class="text-[11px] font-bold text-slate-500">已抽張數</span>
+                        </div>
+                        <div class="stat-circle-badge aspect-square flex flex-col items-center justify-center p-1">
+                            <span id="host-grand-remaining" class="text-lg sm:text-xl font-black text-amber-500">0</span>
+                            <span class="text-[11px] font-bold text-slate-500">大獎剩餘</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 賞品一覽即時看板 -->
+                <div class="saas-card rounded-2xl p-4 sm:p-5 flex-grow flex flex-col">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+                        <h2 class="text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
+                            <span class="w-2.5 h-6 rounded-full adpost-gradient inline-block"></span>
+                            賞品一覽即時看板
+                        </h2>
+                        <span class="text-xs text-slate-400 font-bold">總計 <span id="host-total">0</span> 張</span>
+                    </div>
+                    <div id="host-prize-board" class="space-y-2.5 flex-grow overflow-y-auto pr-1">
+                        <!-- JS 動態渲染 -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右側 8 欄：即時開獎動態牆 + 全場籤紙狀態總覽 -->
+            <section class="lg:col-span-8 flex flex-col gap-4">
+                <!-- 最新開獎即時動態牆 -->
+                <div class="saas-card rounded-2xl p-4">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h2 class="text-sm sm:text-base font-black text-slate-800 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-[#2EB5C0] animate-ping"></span>
+                            最新開獎即時動態牆
+                        </h2>
+                        <span class="text-xs text-slate-400 font-medium">同事手機撕籤後即時同步更新</span>
+                    </div>
+                    <div id="host-recent-feed" class="flex gap-2.5 overflow-x-auto pb-1">
+                        <div class="text-xs text-slate-400 py-2">尚無開獎紀錄，等待第一位同事抽籤...</div>
+                    </div>
+                </div>
+
+                <!-- 全場籤紙狀態總覽牆 -->
+                <div class="saas-card rounded-2xl p-4 sm:p-5 flex-grow flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+                        <span class="text-sm sm:text-base font-black text-slate-800">
+                            全場籤紙即時狀態總覽（水藍＝可抽 / 淺灰＝已抽出）
+                        </span>
+                        <span id="host-pool-status" class="text-xs font-extrabold px-3 py-1 rounded-full bg-teal-50 text-[#1CA3B0] border border-teal-200">
+                            抽獎進行中
+                        </span>
+                    </div>
+                    <div id="host-ticket-grid" class="grid grid-cols-5 sm:grid-cols-6 md:grid-cols-8 gap-2.5 my-auto">
+                        <!-- JS 動態渲染大螢幕籤紙狀態 -->
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 畫面 2：同事 / 手機抽獎模式 (Player Mobile View) -->
+    <!-- ========================================== -->
+    <div id="view-player" class="hidden flex-col min-h-screen max-w-lg mx-auto w-full bg-[#F7FAFC] shadow-xl border-x border-slate-200/80">
+        
+        <!-- 手機版 AD POST 水藍漸層頂部列 -->
+        <header class="adpost-gradient text-white px-4 py-3 sticky top-0 z-30 shadow-md">
+            <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[10px] font-extrabold bg-white/20 px-2 py-0.5 rounded-full">AD POST</span>
+                        <h1 id="player-event-title" class="text-sm sm:text-base font-black text-white truncate">
+                            尾牙一番賞抽獎平台
+                        </h1>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs text-white/90 mt-1 font-medium">
+                        <span id="player-user-badge" class="bg-black/15 px-2 py-0.5 rounded-full text-white font-bold truncate max-w-[160px]">
+                            尚未報到
+                        </span>
+                        <span>•</span>
+                        <span>剩餘 <strong id="player-remaining-count" class="underline">0</strong> 張籤</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <button onclick="toggleSound()" class="glass-pill-btn w-9 h-9 rounded-full flex items-center justify-center">
+                        <svg id="player-sound-svg" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm4.54 3.46a5 5 0 010 7.07"/></svg>
+                    </button>
+                    <button onclick="switchMode('landing')" class="glass-pill-btn px-3 h-9 rounded-full text-xs font-bold">
+                        首頁
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 步驟 A：尾牙抽獎報到表單 (僅需輸入姓名) -->
+        <div id="player-checkin-section" class="flex-grow flex flex-col justify-center p-5">
+            <div class="saas-card rounded-3xl p-6 relative overflow-hidden">
+                <div class="absolute top-0 left-0 right-0 h-2 adpost-gradient"></div>
+                <div class="w-14 h-14 rounded-2xl adpost-gradient text-white flex items-center justify-center mx-auto mb-4 shadow-md">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                </div>
+                <h2 class="text-2xl font-black text-center text-slate-800 mb-1">尾牙抽獎報到</h2>
+                <p class="text-xs text-center text-slate-500 mb-6 font-medium">
+                    請輸入您的姓名，中獎後將作為舞台領獎核對憑證
+                </p>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">您的姓名 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="player-input-name" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-base focus:outline-none focus:border-[#2EB5C0] focus:bg-white font-bold transition" placeholder="請輸入您的姓名（例如：王小明）">
+                    </div>
+
+                    <div id="player-passcode-wrapper" class="hidden">
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">活動通行碼 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="player-input-passcode" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-base focus:outline-none focus:border-[#2EB5C0] focus:bg-white font-bold tracking-widest transition" placeholder="請輸入大螢幕顯示的通行碼">
+                    </div>
+
+                    <button onclick="submitPlayerCheckin()" class="w-full saas-btn-primary py-3.5 rounded-full text-base mt-2">
+                        確認報到，進入抽獎大廳 →
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 步驟 B：已報到後的手機抽獎主介面 -->
+        <div id="player-main-section" class="hidden flex-grow flex flex-col pb-20">
+            
+            <!-- 個人抽獎額度狀態列 (已移除修改按鈕) -->
+            <div class="bg-white px-4 py-2.5 border-b border-slate-200/80 flex items-center justify-between text-xs">
+                <span class="text-slate-600 font-medium">
+                    剩餘可抽次數：<strong id="player-quota-left" class="text-base text-[#1CA3B0] font-black">1</strong> 次
+                </span>
+                <span class="text-[#2EB5C0] font-bold">adpost尾牙大獎不要停</span>
+            </div>
+
+            <!-- 分頁 1：抽獎大廳 (Tab: Draw) -->
+            <div id="player-tab-draw" class="p-4 space-y-4 flex-grow">
+                <!-- 精簡版即時獎池橫向滾動條 -->
+                <div class="saas-card rounded-2xl p-3">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-extrabold text-slate-700">目前獎池剩餘數量</span>
+                        <span class="text-[11px] text-[#2EB5C0] font-bold">● 即時同步</span>
+                    </div>
+                    <div id="player-prize-summary" class="flex gap-2 overflow-x-auto pb-1">
+                        <!-- JS 動態生成精簡賞品徽章 -->
+                    </div>
+                </div>
+
+                <!-- 選籤提示與隨機快選按鈕 -->
+                <div class="flex items-center justify-between gap-2">
+                    <div class="text-xs text-slate-600 font-bold">
+                        點擊下方號碼挑選籤紙：
+                    </div>
+                    <button id="player-btn-random" onclick="playerRandomSelectTicket()" class="saas-btn-primary px-3.5 py-2 rounded-full text-xs flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        隨機選一張
+                    </button>
+                </div>
+
+                <!-- 手機版籤紙網格 (3 欄好點擊) -->
+                <div id="player-ticket-grid" class="grid grid-cols-3 gap-3">
+                    <!-- JS 動態生成手機版籤紙 -->
+                </div>
+            </div>
+
+            <!-- 分頁 2：我的中獎券 (Tab: MyPrizes) -->
+            <div id="player-tab-myprizes" class="hidden p-4 space-y-4 flex-grow">
+                <div class="text-center py-2">
+                    <h2 class="text-xl font-black text-slate-800">我的尾牙電子中獎券</h2>
+                    <p class="text-xs text-slate-500 mt-1">請憑此手機畫面與核對碼至舞台區領取獎品</p>
+                </div>
+
+                <div id="player-my-tickets-list" class="space-y-3">
+                    <!-- JS 動態生成專屬中獎券 -->
+                </div>
+            </div>
+
+            <!-- 手機版底部導覽列 -->
+            <nav class="fixed bottom-0 left-0 right-0 max-w-lg mx-auto bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-2 z-30">
+                <button id="nav-btn-draw" onclick="switchPlayerTab('draw')" class="py-3 flex flex-col items-center justify-center gap-1 text-[#1CA3B0] font-extrabold text-xs border-t-2 border-[#2EB5C0] bg-teal-50/40">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/></svg>
+                    <span>抽獎大廳</span>
+                </button>
+                <button id="nav-btn-myprizes" onclick="switchPlayerTab('myprizes')" class="py-3 flex flex-col items-center justify-center gap-1 text-slate-400 font-bold text-xs relative">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>
+                    <span>我的中獎券</span>
+                    <span id="player-myprize-badge" class="hidden absolute top-2 right-1/4 bg-rose-500 text-white text-[10px] px-1.5 rounded-full font-black">0</span>
+                </button>
+            </nav>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 彈窗 A：手機版「互動撕籤」專屬體驗 Modal -->
+    <!-- ========================================== -->
+    <div id="player-tear-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-50 hidden items-center justify-center p-4">
+        <div id="tear-modal-card" class="max-w-sm w-full bg-white rounded-3xl p-6 text-center relative shadow-2xl border border-slate-100 overflow-visible">
+            
+            <div id="tear-step-prompt" class="inline-block px-3 py-1 rounded-full bg-teal-50 text-[#1CA3B0] font-extrabold text-xs mb-2">
+                ★ 已鎖定您的幸運籤 ★
+            </div>
+            <h3 id="tear-modal-title" class="text-2xl font-black text-slate-800 mb-5">
+                請撕開一番賞籤紙！
+            </h3>
+
+            <!-- 擬真可滑動 / 可點擊撕開的籤紙卡片 -->
+            <div id="interactive-ticket-box" class="relative w-full h-56 rounded-2xl overflow-hidden shadow-xl border-2 border-[#2EB5C0] bg-slate-50 select-none touch-none transition-all duration-300">
+                
+                <!-- 底層：揭曉的獎品結果 -->
+                <div id="tear-reveal-content" class="absolute inset-0 p-5 flex flex-col items-center justify-center text-center bg-gradient-to-b from-white via-teal-50/40 to-amber-50/50">
+                    <span id="tear-reveal-rank" class="px-4 py-1 rounded-full font-black text-sm shadow-sm mb-2.5 bg-amber-400 text-amber-950">
+                        A賞
+                    </span>
+                    <div id="tear-reveal-name" class="text-xl sm:text-2xl font-black text-slate-800 leading-snug">
+                        獎品名稱載入中...
+                    </div>
+                </div>
+
+                <!-- 表層：待撕開的 AD POST 水藍籤紙封面 -->
+                <div id="tear-cover-sheet" class="absolute inset-0 adpost-gradient text-white flex flex-col justify-between p-5 cursor-pointer z-10 transition-transform duration-150">
+                    <div class="flex items-center justify-between border-b border-dashed border-white/50 pb-2">
+                        <span class="font-extrabold tracking-widest text-xs">AD POST ICHIBAN KUJI</span>
+                        <span id="tear-ticket-no" class="font-black text-lg">NO. 01</span>
+                    </div>
+
+                    <div class="my-auto flex flex-col items-center justify-center">
+                        <div class="w-14 h-14 rounded-full bg-white/20 border-2 border-dashed border-white flex items-center justify-center text-white mb-2.5 animate-pulse">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                        </div>
+                        <div class="font-black text-lg">向右滑動 或 點擊撕開</div>
+                        <div class="text-xs text-white/85 font-medium mt-0.5">揭曉您的尾牙幸運大獎！</div>
+                    </div>
+
+                    <div class="text-[10px] text-white/75 font-bold tracking-wider">
+                        ※ 撕開後自動存入「我的中獎券」
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部操作按鈕 -->
+            <div class="mt-6">
+                <button id="btn-trigger-tear" onclick="performTicketTearAnimation()" class="w-full saas-btn-primary py-3.5 rounded-full text-base">
+                    立即撕開籤紙！
+                </button>
+                <button id="btn-finish-tear" onclick="finishTearAndViewTicket()" class="hidden w-full gold-highlight-btn py-3.5 rounded-full text-base">
+                    收下獎品！查看我的中獎券
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 彈窗 B：大螢幕即時大獎播報彈窗 (清新科技 + 暖金高光) -->
+    <!-- ========================================== -->
+    <div id="host-broadcast-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="max-w-2xl w-full bg-white rounded-3xl border-4 border-amber-400 p-8 text-center relative shadow-[0_20px_70px_rgba(245,158,11,0.45)] animate-reveal overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-3 bg-gradient-to-r from-[#2EB5C0] via-amber-400 to-[#2EB5C0]"></div>
+            <div class="inline-block px-4 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 font-black text-xs sm:text-sm tracking-widest uppercase mb-3">
+                🎊 AD POST 尾牙大獎誕生 🎊
+            </div>
+            <h2 class="text-3xl sm:text-5xl font-black text-slate-800 mb-4">
+                恭喜幸運得主！
+            </h2>
+            <div class="bg-gradient-to-br from-amber-50 via-white to-teal-50 rounded-2xl border-2 border-amber-300/80 p-6 my-4 shadow-inner">
+                <div id="broadcast-winner-info" class="text-xl sm:text-3xl font-black text-slate-800 mb-2">
+                    行銷部 - 王小明
+                </div>
+                <div class="text-sm text-slate-500 font-bold mb-3">
+                    抽中第 <strong id="broadcast-ticket-no" class="text-lg text-[#1CA3B0]">08</strong> 號籤紙
+                </div>
+                <div id="broadcast-prize-rank" class="inline-block px-5 py-1.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-400 text-amber-950 font-black text-xl sm:text-2xl shadow mb-2">
+                    A賞
+                </div>
+                <div id="broadcast-prize-name" class="text-2xl sm:text-4xl font-black text-amber-600 mt-1">
+                    頭獎現金 $10,000
+                </div>
+            </div>
+            <button onclick="closeModal('host-broadcast-modal')" class="saas-btn-primary px-8 py-3.5 rounded-full text-base mt-2">
+                太棒了！繼續抽獎
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 彈窗 C：完整中獎名單與 CSV 匯出 (Host History) -->
+    <!-- ========================================== -->
+    <div id="host-history-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="max-w-4xl w-full bg-white rounded-3xl p-5 sm:p-6 flex flex-col max-h-[88vh] shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <h3 class="text-xl sm:text-2xl font-black text-slate-800 flex items-center gap-2">
+                    <span class="w-2.5 h-6 rounded-full adpost-gradient inline-block"></span>
+                    全場即時中獎名單（發獎核對表）
+                </h3>
+                <button onclick="closeModal('host-history-modal')" class="text-slate-400 hover:text-slate-700 text-2xl px-2 font-bold">
+                    ×
+                </button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80">
+                <span class="text-xs sm:text-sm text-slate-600 font-bold">
+                    共已抽出 <strong id="host-history-count" class="text-[#1CA3B0] text-base">0</strong> 筆中獎紀錄
+                </span>
+                <div class="flex gap-2">
+                    <button onclick="copyHostHistoryText()" class="px-3.5 py-2 rounded-full bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs sm:text-sm font-bold transition">
+                        複製名單文字
+                    </button>
+                    <button onclick="exportHostHistoryCSV()" class="saas-btn-primary px-4 py-2 rounded-full text-xs sm:text-sm">
+                        匯出 CSV 中獎名單
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-y-auto flex-grow rounded-2xl border border-slate-200">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-slate-50 text-slate-600 text-xs sm:text-sm sticky top-0 border-b border-slate-200">
+                        <tr>
+                            <th class="p-3">順序</th>
+                            <th class="p-3">中獎人姓名</th>
+                            <th class="p-3">籤號</th>
+                            <th class="p-3">賞別</th>
+                            <th class="p-3">獎品名稱</th>
+                            <th class="p-3 hidden md:table-cell">抽出時間</th>
+                        </tr>
+                    </thead>
+                    <tbody id="host-history-tbody" class="divide-y divide-slate-100 text-sm">
+                        <!-- JS 動態填充 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 彈窗 D：主持人後台設定面板 (Host Settings) -->
+    <!-- ========================================== -->
+    <div id="host-settings-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="max-w-4xl w-full bg-white rounded-3xl p-5 sm:p-6 flex flex-col max-h-[90vh] shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <h3 class="text-xl sm:text-2xl font-black text-slate-800 flex items-center gap-2">
+                    <span class="w-2.5 h-6 rounded-full adpost-gradient inline-block"></span>
+                    主持人後台控制面板
+                </h3>
+                <button onclick="closeModal('host-settings-modal')" class="text-slate-400 hover:text-slate-700 text-2xl px-2 font-bold">
+                    ×
+                </button>
+            </div>
+
+            <div class="overflow-y-auto flex-grow pr-2 space-y-4">
+                <!-- 基本活動參數設定 -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+                    <div class="md:col-span-3">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">活動主標題</label>
+                        <input type="text" id="set-event-title" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-900 font-bold text-sm focus:outline-none focus:border-[#2EB5C0]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">每位同事可抽次數上限</label>
+                        <select id="set-draw-limit" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-800 font-bold text-sm focus:outline-none focus:border-[#2EB5C0]">
+                            <option value="1">每人限抽 1 次（推薦）</option>
+                            <option value="2">每人限抽 2 次</option>
+                            <option value="3">每人限抽 3 次</option>
+                            <option value="5">每人限抽 5 次</option>
+                            <option value="999">不限次數（自由搶抽）</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">入場通行碼（留空則免密碼）</label>
+                        <input type="text" id="set-passcode" class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-900 font-bold text-sm focus:outline-none focus:border-[#2EB5C0]" placeholder="例如：8888（選填）">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">後台管理密碼（防誤觸）</label>
+                        <input type="text" id="set-admin-pin" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[#1CA3B0] font-bold text-sm focus:outline-none focus:border-[#2EB5C0]" placeholder="請輸入新管理密碼">
+                    </div>
+                </div>
+
+                <!-- 賞品清單設定 -->
+                <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-3">
+                        <label class="text-sm font-extrabold text-slate-800">
+                            獎項清單設定（總籤數：<strong id="set-total-tickets" class="text-lg text-[#1CA3B0]">30</strong> 張）
+                        </label>
+                        <button onclick="addSettingPrizeRow()" class="saas-btn-primary px-3.5 py-1.5 rounded-full text-xs">
+                            + 新增賞別
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-12 gap-2 text-[11px] font-bold text-slate-400 px-2 mb-1">
+                        <div class="col-span-3 sm:col-span-2">賞別代號</div>
+                        <div class="col-span-5 sm:col-span-6">獎品名稱</div>
+                        <div class="col-span-2 text-center">張數</div>
+                        <div class="col-span-1 text-center">大獎</div>
+                        <div class="col-span-1 text-center">刪除</div>
+                    </div>
+                    <div id="set-prizes-container" class="space-y-2">
+                        <!-- JS 動態生成 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部操作列 -->
+            <div class="pt-4 mt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <button onclick="saveBasicRulesOnly()" class="px-4 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition">
+                    僅更新參數（保留目前進度）
+                </button>
+
+                <button onclick="confirmRebuildCloudPool()" class="saas-btn-primary px-6 py-2.5 rounded-full text-xs sm:text-sm">
+                    儲存並重新洗牌建立新獎池
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 自訂 Toast 提示與確認視窗 -->
+    <!-- ========================================== -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[70] flex flex-col gap-2 pointer-events-none w-max max-w-[92vw]"></div>
+
+    <div id="custom-dialog-modal" class="fixed inset-0 bg-slate-900/70 z-[65] hidden items-center justify-center p-4">
+        <div class="max-w-sm w-full bg-white rounded-3xl p-6 text-center shadow-2xl border border-slate-100">
+            <h4 id="dialog-title" class="text-xl font-black text-slate-800 mb-2">系統提示</h4>
+            <p id="dialog-message" class="text-sm text-slate-500 mb-4 font-medium">內容</p>
+            <input type="password" id="dialog-input" class="hidden w-full px-4 py-2.5 mb-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-center font-bold tracking-widest focus:outline-none focus:border-[#2EB5C0]" placeholder="請輸入主持人密碼">
+            <div class="flex justify-center gap-3">
+                <button onclick="closeCustomDialog()" class="px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-sm">取消</button>
+                <button id="dialog-confirm-btn" class="saas-btn-primary px-6 py-2.5 rounded-full text-sm">確定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- Firebase SDK 與完整即時連線邏輯 -->
+    <!-- ========================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // 已直接綁定您的專屬 Firebase 專案設定 (adpost-47388)
+        // =========================================================================
+        const EMBEDDED_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyC5OI01edo1sazGhRqKnF1qtnNRUI8WZok",
+            authDomain: "adpost-47388.firebaseapp.com",
+            projectId: "adpost-47388",
+            storageBucket: "adpost-47388.firebasestorage.app",
+            messagingSenderId: "938649282581",
+            appId: "1:938649282581:web:d1d8ac7d98e6db8fb9061c",
+            measurementId: "G-9WTLQGY1GP"
+        };
+
+        const appId = EMBEDDED_FIREBASE_CONFIG.projectId;
+        let activeFirebaseConfig = EMBEDDED_FIREBASE_CONFIG;
+
+        let app, auth, db;
+        let currentUser = null;
+
+        // AD POST 清新 SaaS + 大獎暖金高光配色主題
+        const GRAND_BADGE_THEME = 'bg-gradient-to-r from-amber-400 to-orange-400 text-amber-950 shadow-sm';
+        const SAAS_BADGE_THEMES = [
+            'bg-gradient-to-r from-[#46C2CB] to-[#1CA3B0] text-white',
+            'bg-gradient-to-r from-sky-400 to-blue-500 text-white',
+            'bg-gradient-to-r from-emerald-400 to-teal-500 text-white',
+            'bg-gradient-to-r from-indigo-400 to-violet-500 text-white',
+            'bg-gradient-to-r from-rose-400 to-pink-500 text-white'
+        ];
+
+        // 預設尾牙獎項配置
+        // 預設尾牙獎項配置 (已移除總經理神秘加碼大紅包 $8,888)
+        const DEFAULT_STATE = {
+            eventTitle: "AD POST 尾牙一番賞抽獎平台",
+            drawLimitPerUser: 1,
+            passcode: "",
+            adminPin: "adpostjason",
+            prizes: [
+                { id: 'p_a', rank: 'A賞', name: '頭獎精選豪華大禮（iPhone 16 / 現金 $10,000）', count: 1, badgeBg: GRAND_BADGE_THEME, isGrand: true },
+                { id: 'p_b', rank: 'B賞', name: '頂級降噪耳機 / 五星雙人餐券', count: 2, badgeBg: GRAND_BADGE_THEME, isGrand: true },
+                { id: 'p_c', rank: 'C賞', name: '連鎖精品咖啡禮券 $1,000', count: 5, badgeBg: SAAS_BADGE_THEMES[0], isGrand: false },
+                { id: 'p_d', rank: 'D賞', name: '超商虛擬商品卡 $500', count: 10, badgeBg: SAAS_BADGE_THEMES[1], isGrand: false },
+                { id: 'p_e', rank: 'E賞', name: '尾牙開運紅包 $200 + 精美小禮', count: 12, badgeBg: SAAS_BADGE_THEMES[2], isGrand: false }
+            ],
+            poolVersion: 1,
+            tickets: []
+        };
+
+        // 全域狀態
+        window.kujiState = {
+            mode: 'landing',
+            roomData: null,
+            playerProfile: {
+                name: '',
+                checkedIn: false
+            },
+            soundEnabled: true,
+            pendingTearTicket: null
+        };
+
+        // 產生洗牌後的籤紙陣列
+        function buildShuffledTickets(prizes) {
+            let pool = [];
+            prizes.forEach((p, idx) => {
+                const isGrand = Boolean(p.isGrand);
+                const badge = isGrand ? GRAND_BADGE_THEME : (p.badgeBg || SAAS_BADGE_THEMES[idx % SAAS_BADGE_THEMES.length]);
+                for (let i = 0; i < p.count; i++) {
+                    pool.push({
+                        prizeId: p.id,
+                        rank: p.rank,
+                        prizeName: p.name,
+                        badgeBg: badge,
+                        isGrand: isGrand
+                    });
+                }
+            });
+            // Fisher-Yates 洗牌
+            for (let i = pool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [pool[i], pool[j]] = [pool[j], pool[i]];
+            }
+            return pool.map((item, idx) => ({
+                ticketNumber: idx + 1,
+                prizeId: item.prizeId,
+                rank: item.rank,
+                prizeName: item.prizeName,
+                badgeBg: item.badgeBg,
+                isGrand: item.isGrand,
+                isDrawn: false,
+                winnerUid: null,
+                winnerName: null,
+                winnerDept: null,
+                drawnAt: null,
+                order: 0
+            }));
+        }
+
+        // 啟動 Firebase 驗證與即時監聽
+        async function bootstrapApp() {
+            try {
+                app = initializeApp(activeFirebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, async (user) => {
+                    if (!user) return;
+                    currentUser = user;
+                    try {
+                        await ensureRoomDocumentExists();
+                        subscribeToRoomState();
+                        handleInitialUrlMode();
+                    } catch (dbErr) {
+                        console.error("資料庫讀寫權限錯誤:", dbErr);
+                        document.getElementById('loading-overlay').classList.add('hidden');
+                        showToast("Firestore 讀寫被拒！請確認 Firebase 的 Firestore 規則已設為「測試模式」或允許讀寫。", "error");
+                    }
+                });
+            } catch (err) {
+                console.error("初始化錯誤:", err);
+                document.getElementById('loading-overlay').classList.add('hidden');
+                if (err.code === 'auth/admin-restricted-operation' || err.code === 'auth/operation-not-allowed') {
+                    showToast("請至 Firebase Console → Authentication → 登入方式，開啟「匿名 (Anonymous)」登入！", "error");
+                } else {
+                    showToast("雲端連線異常：" + err.message, "error");
+                }
+            }
+        }
+
+        function getRoomDocRef() {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'kuji_rooms', 'main_room');
+        }
+
+        async function ensureRoomDocumentExists() {
+            if (!currentUser) return;
+            const roomRef = getRoomDocRef();
+            const snap = await getDoc(roomRef);
+            if (!snap.exists()) {
+                const initialTickets = buildShuffledTickets(DEFAULT_STATE.prizes);
+                await setDoc(roomRef, {
+                    ...DEFAULT_STATE,
+                    tickets: initialTickets
+                });
+            }
+        }
+
+        function subscribeToRoomState() {
+            if (!currentUser) return;
+            const roomRef = getRoomDocRef();
+
+            onSnapshot(roomRef, (docSnap) => {
+                if (!docSnap.exists()) return;
+                const data = docSnap.data();
+                const prevData = window.kujiState.roomData;
+                window.kujiState.roomData = data;
+
+                document.getElementById('loading-overlay').classList.add('hidden');
+                checkNewDrawBroadcast(prevData, data);
+                renderCurrentView();
+            }, (error) => {
+                console.error("即時同步監聽錯誤:", error);
+                showToast("即時連線中斷，正在嘗試重新連線...", "error");
+            });
+        }
+
+        function checkNewDrawBroadcast(prevData, newData) {
+            if (!prevData || prevData.poolVersion !== newData.poolVersion) return;
+
+            const prevDrawn = prevData.tickets.filter(t => t.isDrawn);
+            const newDrawn = newData.tickets.filter(t => t.isDrawn);
+
+            if (newDrawn.length > prevDrawn.length) {
+                const newlyDrawnTickets = newDrawn.filter(nt => !prevDrawn.some(pt => pt.ticketNumber === nt.ticketNumber));
+                if (newlyDrawnTickets.length > 0 && window.kujiState.mode === 'host') {
+                    const latest = newlyDrawnTickets[newlyDrawnTickets.length - 1];
+
+                    if (latest.isGrand) {
+                        triggerHostGrandBroadcast(latest);
+                    } else {
+                        playWinSound(false);
+                    }
+                }
+            }
+        }
+
+        function handleInitialUrlMode() {
+            const params = new URLSearchParams(window.location.search);
+            const modeParam = params.get('mode');
+            if (modeParam === 'player' || modeParam === 'host') {
+                switchMode(modeParam);
+            } else {
+                switchMode('landing');
+            }
+        }
+
+        /**
+         * ==========================================
+         * 模式切換與 QR Code 生成
+         * ==========================================
+         */
+        window.switchMode = function(newMode) {
+            window.kujiState.mode = newMode;
+            document.getElementById('view-landing').classList.add('hidden');
+            document.getElementById('view-host').classList.add('hidden');
+            document.getElementById('view-player').classList.add('hidden');
+
+            if (newMode === 'landing') {
+                document.getElementById('view-landing').classList.remove('hidden');
+                document.getElementById('view-landing').classList.add('flex');
+            } else if (newMode === 'host') {
+                document.getElementById('view-host').classList.remove('hidden');
+                document.getElementById('view-host').classList.add('flex');
+                generatePlayerQRCode();
+            } else if (newMode === 'player') {
+                document.getElementById('view-player').classList.remove('hidden');
+                document.getElementById('view-player').classList.add('flex');
+                restorePlayerSessionProfile();
+            }
+            renderCurrentView();
+        };
+
+        function getPlayerJoinUrl() {
+            const url = new URL(window.location.href);
+            url.searchParams.set('mode', 'player');
+            return url.toString();
+        }
+
+        let qrGenerated = false;
+        function generatePlayerQRCode() {
+            const box = document.getElementById('qrcode-box');
+            if (!box || qrGenerated) return;
+            box.innerHTML = '';
+            try {
+                new QRCode(box, {
+                    text: getPlayerJoinUrl(),
+                    width: 148,
+                    height: 148,
+                    colorDark: "#0F172A",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+                qrGenerated = true;
+            } catch (e) {
+                box.innerHTML = `<div class="text-xs text-slate-600 p-2 font-bold">請點擊下方按鈕複製連結分享</div>`;
+            }
+        }
+
+        window.copyPlayerUrl = function() {
+            copyTextToClipboard(getPlayerJoinUrl(), '已複製手機抽獎連結，可貼到公司群組！');
+        };
+
+        /**
+         * ==========================================
+         * 畫面總渲染調度
+         * ==========================================
+         */
+        function renderCurrentView() {
+            const data = window.kujiState.roomData;
+            if (!data) return;
+
+            if (window.kujiState.mode === 'landing') {
+                renderLandingView(data);
+            } else if (window.kujiState.mode === 'host') {
+                renderHostView(data);
+            } else if (window.kujiState.mode === 'player') {
+                renderPlayerView(data);
+            }
+        }
+
+        function renderLandingView(data) {
+            document.getElementById('landing-event-title').textContent = data.eventTitle;
+            const total = data.tickets.length;
+            const remaining = data.tickets.filter(t => !t.isDrawn).length;
+            const grandRemaining = data.tickets.filter(t => t.isGrand && !t.isDrawn).length;
+
+            document.getElementById('landing-stat-total').textContent = total;
+            document.getElementById('landing-stat-grand').textContent = grandRemaining;
+            document.getElementById('landing-stat-remaining').textContent = remaining;
+
+            const previewList = document.getElementById('landing-preview-prizes');
+            previewList.innerHTML = data.prizes.slice(0, 3).map((p, idx) => {
+                const rem = data.tickets.filter(t => t.prizeId === p.id && !t.isDrawn).length;
+                const badge = p.isGrand ? GRAND_BADGE_THEME : (p.badgeBg || SAAS_BADGE_THEMES[idx % SAAS_BADGE_THEMES.length]);
+                return `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-black flex-shrink-0 ${badge}">${escapeHTML(p.rank)}</span>
+                            <span class="text-xs sm:text-sm font-bold text-slate-700 truncate">${escapeHTML(p.name)}</span>
+                        </div>
+                        <span class="text-xs font-extrabold text-[#1CA3B0] flex-shrink-0 ml-2">剩 ${rem}/${p.count}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /**
+         * ==========================================
+         * 主持人 / 大螢幕模式渲染
+         * ==========================================
+         */
+        function renderHostView(data) {
+            document.getElementById('host-event-title').textContent = data.eventTitle;
+
+            const total = data.tickets.length;
+            const remaining = data.tickets.filter(t => !t.isDrawn).length;
+            const drawnList = data.tickets.filter(t => t.isDrawn).sort((a, b) => (b.order || 0) - (a.order || 0));
+            const grandRemaining = data.tickets.filter(t => t.isGrand && !t.isDrawn).length;
+
+            document.getElementById('host-remaining').textContent = remaining;
+            document.getElementById('host-drawn-count').textContent = drawnList.length;
+            document.getElementById('host-grand-remaining').textContent = grandRemaining;
+            document.getElementById('host-total').textContent = total;
+            document.getElementById('host-history-badge').textContent = drawnList.length;
+            document.getElementById('host-limit-text').textContent = data.drawLimitPerUser >= 999 ? '不限次數' : `${data.drawLimitPerUser} 次`;
+
+            // 通行碼提示
+            const passHint = document.getElementById('host-passcode-hint');
+            if (data.passcode && data.passcode.trim() !== '') {
+                passHint.classList.remove('hidden');
+                document.getElementById('host-passcode-display').textContent = data.passcode;
+            } else {
+                passHint.classList.add('hidden');
+            }
+
+            // 1. 左側賞品剩餘看板 (含進度條)
+            const board = document.getElementById('host-prize-board');
+            board.innerHTML = data.prizes.map((p, idx) => {
+                const badge = p.isGrand ? GRAND_BADGE_THEME : (p.badgeBg || SAAS_BADGE_THEMES[idx % SAAS_BADGE_THEMES.length]);
+                const rem = data.tickets.filter(t => t.prizeId === p.id && !t.isDrawn).length;
+                const soldOut = rem === 0;
+                const pct = p.count > 0 ? Math.round((rem / p.count) * 100) : 0;
+
+                return `
+                    <div class="p-3 rounded-2xl border transition ${
+                        soldOut ? 'bg-slate-50 border-slate-200/70 opacity-55' : (p.isGrand ? 'bg-amber-50/40 border-amber-200' : 'bg-white border-slate-200/80')
+                    }">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="px-2.5 py-0.5 rounded-full font-black text-xs flex-shrink-0 ${badge}">${escapeHTML(p.rank)}</span>
+                                <span class="font-bold text-xs sm:text-sm text-slate-800 truncate ${soldOut ? 'line-through text-slate-400' : ''}">${escapeHTML(p.name)}</span>
+                            </div>
+                            <div class="text-right flex-shrink-0">
+                                ${soldOut 
+                                    ? '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-500 text-[11px] font-bold">已抽完</span>'
+                                    : `<span class="text-base font-black ${p.isGrand ? 'text-amber-600' : 'text-[#1CA3B0]'}">${rem}</span><span class="text-xs text-slate-400">/${p.count}</span>`
+                                }
+                            </div>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full rounded-full transition-all duration-500 ${p.isGrand ? 'bg-amber-400' : 'bg-[#2EB5C0]'}" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 2. 最新開獎動態牆
+            const feed = document.getElementById('host-recent-feed');
+            if (drawnList.length === 0) {
+                feed.innerHTML = `<div class="text-xs text-slate-400 py-2">尚無開獎紀錄，請引導同事掃描左側 QR Code 開始抽籤！</div>`;
+            } else {
+                feed.innerHTML = drawnList.slice(0, 10).map(t => `
+                    <div class="flex-shrink-0 bg-slate-50 border ${t.isGrand ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200/80'} rounded-2xl px-3.5 py-2 flex items-center gap-2.5">
+                        <span class="px-2.5 py-0.5 rounded-full font-black text-xs ${t.badgeBg}">${escapeHTML(t.rank)}</span>
+                        <div class="text-xs">
+                            <div class="font-extrabold text-slate-800">${escapeHTML(t.winnerName)}</div>
+                            <div class="text-slate-500 truncate max-w-[145px]">${escapeHTML(t.prizeName)}</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // 3. 全場籤紙狀態總覽牆
+            const grid = document.getElementById('host-ticket-grid');
+            grid.innerHTML = data.tickets.map(t => {
+                if (t.isDrawn) {
+                    return `
+                        <div class="kuji-ticket drawn rounded-xl p-1.5 flex flex-col items-center justify-center h-16 sm:h-20 text-center">
+                            <span class="text-[10px] font-bold">NO.${String(t.ticketNumber).padStart(2, '0')}</span>
+                            <span class="text-xs font-black ${t.isGrand ? 'text-amber-500' : 'text-[#1CA3B0]'} mt-0.5">${escapeHTML(t.rank)}</span>
+                            <span class="text-[10px] text-slate-500 truncate w-full px-1 font-medium">${escapeHTML(t.winnerName || '')}</span>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div class="kuji-ticket rounded-xl p-1.5 flex items-center justify-between h-16 sm:h-20">
+                            <div class="w-[28%] h-full flex items-center justify-center text-[#1CA3B0] font-black text-[9px] leading-tight">
+                                一番賞
+                            </div>
+                            <div class="w-[72%] flex flex-col items-center justify-center">
+                                <span class="text-lg sm:text-xl font-black text-slate-800">${String(t.ticketNumber).padStart(2, '0')}</span>
+                                <span class="text-[9px] text-[#2EB5C0] font-bold">待抽出</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            }).join('');
+
+            const statusBadge = document.getElementById('host-pool-status');
+            if (remaining === 0) {
+                statusBadge.textContent = '🎊 全數抽獎完畢';
+            } else {
+                statusBadge.textContent = `抽獎進行中（剩 ${remaining} 張）`;
+            }
+        }
+
+        function triggerHostGrandBroadcast(ticket) {
+            playWinSound(true);
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 150, spread: 95, origin: { y: 0.6 }, colors: ['#2EB5C0', '#FBBF24', '#38BDF8', '#F59E0B'] });
+            }
+            document.getElementById('broadcast-winner-info').textContent = `${ticket.winnerName}`;
+            document.getElementById('broadcast-ticket-no').textContent = String(ticket.ticketNumber).padStart(2, '0');
+            document.getElementById('broadcast-prize-rank').textContent = ticket.rank;
+            document.getElementById('broadcast-prize-name').textContent = ticket.prizeName;
+
+            openModal('host-broadcast-modal');
+        }
+
+        /**
+         * ==========================================
+         * 同事 / 手機抽獎模式渲染與互動 (僅需姓名報到)
+         * ==========================================
+         */
+        function restorePlayerSessionProfile() {
+            try {
+                const saved = localStorage.getItem('adpost_kuji_player_profile');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && parsed.name) {
+                        window.kujiState.playerProfile = {
+                            name: parsed.name,
+                            checkedIn: true
+                        };
+                    }
+                }
+            } catch (e) {}
+        }
+
+        window.submitPlayerCheckin = function() {
+            const data = window.kujiState.roomData;
+            if (!data) return;
+
+            const name = document.getElementById('player-input-name').value.trim();
+            const passInput = document.getElementById('player-input-passcode').value.trim();
+
+            if (!name) {
+                showToast('請輸入您的姓名！', 'error');
+                return;
+            }
+
+            if (data.passcode && data.passcode.trim() !== '') {
+                if (passInput !== data.passcode.trim()) {
+                    showToast('活動通行碼錯誤，請查看舞台大螢幕！', 'error');
+                    return;
+                }
+            }
+
+            window.kujiState.playerProfile = {
+                name,
+                checkedIn: true
+            };
+            try {
+                localStorage.setItem('adpost_kuji_player_profile', JSON.stringify(window.kujiState.playerProfile));
+            } catch (e) {}
+
+            playClickSound();
+            showToast(`歡迎 ${name}，祝您抽中頭獎！`, 'success');
+            renderPlayerView(data);
+        };
+
+        function renderPlayerView(data) {
+            document.getElementById('player-event-title').textContent = data.eventTitle;
+            const remaining = data.tickets.filter(t => !t.isDrawn).length;
+            document.getElementById('player-remaining-count').textContent = remaining;
+
+            const passWrapper = document.getElementById('player-passcode-wrapper');
+            if (data.passcode && data.passcode.trim() !== '') {
+                passWrapper.classList.remove('hidden');
+            } else {
+                passWrapper.classList.add('hidden');
+            }
+
+            const profile = window.kujiState.playerProfile;
+            const checkinSec = document.getElementById('player-checkin-section');
+            const mainSec = document.getElementById('player-main-section');
+
+            if (!profile.checkedIn) {
+                checkinSec.classList.remove('hidden');
+                checkinSec.classList.add('flex');
+                mainSec.classList.add('hidden');
+                document.getElementById('player-user-badge').textContent = '尚未報到';
+                if (profile.name) document.getElementById('player-input-name').value = profile.name;
+                return;
+            }
+
+            checkinSec.classList.add('hidden');
+            checkinSec.classList.remove('flex');
+            mainSec.classList.remove('hidden');
+            mainSec.classList.add('flex');
+            document.getElementById('player-user-badge').textContent = `${profile.name}`;
+
+            const myTickets = data.tickets.filter(t => t.isDrawn && t.winnerUid === currentUser.uid);
+            const limit = data.drawLimitPerUser || 1;
+            const quotaLeft = limit >= 999 ? 999 : Math.max(0, limit - myTickets.length);
+
+            document.getElementById('player-quota-left').textContent = limit >= 999 ? '無上限' : quotaLeft;
+
+            const totalMyWins = myTickets.length;
+            const badge = document.getElementById('player-myprize-badge');
+            if (totalMyWins > 0) {
+                badge.textContent = totalMyWins;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            // 精簡獎池橫向列表
+            const summaryBox = document.getElementById('player-prize-summary');
+            summaryBox.innerHTML = data.prizes.map((p, idx) => {
+                const rem = data.tickets.filter(t => t.prizeId === p.id && !t.isDrawn).length;
+                const badgeCls = p.isGrand ? GRAND_BADGE_THEME : (p.badgeBg || SAAS_BADGE_THEMES[idx % SAAS_BADGE_THEMES.length]);
+                return `
+                    <div class="flex-shrink-0 bg-slate-50 border border-slate-200/80 rounded-full px-3 py-1 flex items-center gap-1.5 ${rem === 0 ? 'opacity-45' : ''}">
+                        <span class="px-2 py-0.5 rounded-full font-black text-[10px] ${badgeCls}">${escapeHTML(p.rank)}</span>
+                        <span class="text-xs font-bold text-slate-600">剩 <strong class="text-[#1CA3B0]">${rem}</strong>/${p.count}</span>
+                    </div>
+                `;
+            }).join('');
+
+            // 手機版籤紙牆
+            const grid = document.getElementById('player-ticket-grid');
+            const randomBtn = document.getElementById('player-btn-random');
+            randomBtn.disabled = quotaLeft <= 0 || remaining === 0;
+
+            grid.innerHTML = data.tickets.map(t => {
+                if (t.isDrawn) {
+                    const isMine = t.winnerUid === currentUser.uid;
+                    return `
+                        <div class="kuji-ticket drawn rounded-2xl p-2 flex flex-col items-center justify-center h-24 text-center ${isMine ? '!border-[#2EB5C0] !bg-teal-50/70' : ''}">
+                            <span class="text-[11px] font-bold">NO.${String(t.ticketNumber).padStart(2, '0')}</span>
+                            <span class="text-xs font-black mt-1 ${isMine ? 'text-[#1CA3B0]' : 'text-slate-400'}">
+                                ${isMine ? '★ 我抽中 ★' : '已抽出'}
+                            </span>
+                            <span class="text-[10px] truncate w-full px-1 mt-0.5 font-medium">
+                                ${isMine ? escapeHTML(t.rank) : escapeHTML(t.winnerName || '')}
+                            </span>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <button onclick="attemptClaimTicket(${t.ticketNumber})" class="kuji-ticket rounded-2xl p-2 flex items-center justify-between h-24 active:scale-95 transition-transform">
+                            <div class="w-[28%] h-full flex items-center justify-center text-[#1CA3B0] font-black text-[10px] leading-tight">
+                                一番賞
+                            </div>
+                            <div class="w-[72%] flex flex-col items-center justify-center">
+                                <span class="text-[9px] text-slate-400 font-bold">TICKET</span>
+                                <span class="text-2xl font-black text-slate-800">${String(t.ticketNumber).padStart(2, '0')}</span>
+                                <span class="text-[10px] adpost-gradient text-white px-2.5 py-0.5 rounded-full font-bold mt-0.5 shadow-sm">點擊選籤</span>
+                            </div>
+                        </button>
+                    `;
+                }
+            }).join('');
+
+            renderPlayerMyTicketsList(myTickets);
+        }
+
+        function renderPlayerMyTicketsList(myTickets) {
+            const listBox = document.getElementById('player-my-tickets-list');
+            if (myTickets.length === 0) {
+                listBox.innerHTML = `
+                    <div class="saas-card rounded-2xl p-8 text-center">
+                        <p class="text-sm text-slate-500 font-bold">您還沒有抽獎喔！</p>
+                        <button onclick="switchPlayerTab('draw')" class="saas-btn-primary px-6 py-2.5 rounded-full text-xs mt-4">
+                            前往抽獎大廳選籤
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = myTickets.map(t => {
+                const verifyCode = `ADP-${String(t.ticketNumber).padStart(2, '0')}-${(t.winnerUid || '').slice(0, 4).toUpperCase()}`;
+                return `
+                    <div class="saas-card rounded-2xl p-4 relative overflow-hidden">
+                        <div class="absolute top-0 left-0 right-0 h-1.5 ${t.isGrand ? 'bg-amber-400' : 'adpost-gradient'}"></div>
+                        <div class="flex items-center justify-between border-b border-dashed border-slate-200 pb-2.5 mb-2.5">
+                            <span class="px-3 py-0.5 rounded-full font-black text-xs ${t.badgeBg}">${escapeHTML(t.rank)}</span>
+                            <span class="text-xs font-extrabold text-[#1CA3B0] bg-teal-50 px-2.5 py-0.5 rounded-full">籤號 NO.${String(t.ticketNumber).padStart(2, '0')}</span>
+                        </div>
+                        <div class="text-lg font-black text-slate-800 mb-1">${escapeHTML(t.prizeName)}</div>
+                        <div class="flex items-center justify-between text-xs text-slate-500 mt-2 pt-2 border-t border-slate-100">
+                            <span>得主：${escapeHTML(t.winnerName)}</span>
+                            <span class="font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded">核對碼：${verifyCode}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            listBox.innerHTML = html;
+        }
+
+        window.switchPlayerTab = function(tabName) {
+            const tabDraw = document.getElementById('player-tab-draw');
+            const tabPrizes = document.getElementById('player-tab-myprizes');
+            const btnDraw = document.getElementById('nav-btn-draw');
+            const btnPrizes = document.getElementById('nav-btn-myprizes');
+
+            if (tabName === 'draw') {
+                tabDraw.classList.remove('hidden');
+                tabPrizes.classList.add('hidden');
+                btnDraw.className = 'py-3 flex flex-col items-center justify-center gap-1 text-[#1CA3B0] font-extrabold text-xs border-t-2 border-[#2EB5C0] bg-teal-50/40';
+                btnPrizes.className = 'py-3 flex flex-col items-center justify-center gap-1 text-slate-400 font-bold text-xs relative';
+            } else {
+                tabDraw.classList.add('hidden');
+                tabPrizes.classList.remove('hidden');
+                btnPrizes.className = 'py-3 flex flex-col items-center justify-center gap-1 text-[#1CA3B0] font-extrabold text-xs border-t-2 border-[#2EB5C0] bg-teal-50/40 relative';
+                btnDraw.className = 'py-3 flex flex-col items-center justify-center gap-1 text-slate-400 font-bold text-xs';
+            }
+        };
+
+        window.playerRandomSelectTicket = function() {
+            const data = window.kujiState.roomData;
+            if (!data) return;
+            const available = data.tickets.filter(t => !t.isDrawn);
+            if (available.length === 0) {
+                showToast('所有籤紙都已經被抽完囉！', 'info');
+                return;
+            }
+            const pick = available[Math.floor(Math.random() * available.length)];
+            attemptClaimTicket(pick.ticketNumber);
+        };
+
+        /**
+         * ==========================================
+         * 核心：Firebase Transaction 併發搶籤原子鎖定
+         * ==========================================
+         */
+        window.attemptClaimTicket = async function(ticketNumber) {
+            if (!currentUser) return;
+            const profile = window.kujiState.playerProfile;
+            if (!profile.checkedIn) {
+                showToast('請先完成報到再抽籤！', 'error');
+                return;
+            }
+
+            const roomRef = getRoomDocRef();
+            try {
+                let claimedTicketData = null;
+
+                await runTransaction(db, async (transaction) => {
+                    const snap = await transaction.get(roomRef);
+                    if (!snap.exists()) throw new Error("獎池不存在");
+
+                    const room = snap.data();
+                    const tickets = [...room.tickets];
+                    const limit = room.drawLimitPerUser || 1;
+
+                    const myDrawnCount = tickets.filter(t => t.isDrawn && t.winnerUid === currentUser.uid).length;
+                    if (limit < 999 && myDrawnCount >= limit) {
+                        throw new Error("QUOTA_EXCEEDED");
+                    }
+
+                    const targetIdx = tickets.findIndex(t => t.ticketNumber === ticketNumber);
+                    if (targetIdx === -1 || tickets[targetIdx].isDrawn) {
+                        throw new Error("TICKET_ALREADY_TAKEN");
+                    }
+
+                    const drawnCountSoFar = tickets.filter(t => t.isDrawn).length;
+                    const nowStr = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+
+                    tickets[targetIdx] = {
+                        ...tickets[targetIdx],
+                        isDrawn: true,
+                        winnerUid: currentUser.uid,
+                        winnerName: profile.name,
+                        winnerDept: '',
+                        drawnAt: nowStr,
+                        order: drawnCountSoFar + 1
+                    };
+
+                    claimedTicketData = tickets[targetIdx];
+
+                    transaction.update(roomRef, {
+                        tickets: tickets
+                    });
+                });
+
+                openInteractiveTearModal(claimedTicketData);
+
+            } catch (err) {
+                if (err.message === "TICKET_ALREADY_TAKEN") {
+                    showToast("手慢了一步！這張剛被其他同事抽走囉，請選別張！", "error");
+                } else if (err.message === "QUOTA_EXCEEDED") {
+                    showToast("您的抽獎次數已達上限，請至「我的中獎券」查看獎品！", "info");
+                    switchPlayerTab('myprizes');
+                } else {
+                    console.error("搶籤交易失敗:", err);
+                    showToast("網路忙碌中，請再點一次試試看！", "error");
+                }
+            }
+        };
+
+        /**
+         * ==========================================
+         * 手機版擬真滑動/點擊撕籤體驗
+         * ==========================================
+         */
+        let isTicketTorn = false;
+        let touchStartX = 0;
+
+        function openInteractiveTearModal(ticket) {
+            isTicketTorn = false;
+            window.kujiState.pendingTearTicket = { ticket };
+
+            const cover = document.getElementById('tear-cover-sheet');
+            cover.classList.remove('animate-peel', 'hidden');
+            cover.style.transform = 'translateX(0px) rotate(0deg)';
+            cover.style.opacity = '1';
+
+            document.getElementById('tear-step-prompt').textContent = '★ 已為您鎖定幸運籤 ★';
+            document.getElementById('tear-modal-title').textContent = '請撕開一番賞籤紙！';
+            document.getElementById('tear-ticket-no').textContent = `NO. ${String(ticket.ticketNumber).padStart(2, '0')}`;
+
+            const rankBadge = document.getElementById('tear-reveal-rank');
+            rankBadge.textContent = ticket.rank;
+            rankBadge.className = `px-4 py-1 rounded-full font-black text-sm shadow-sm mb-2.5 ${ticket.badgeBg}`;
+            document.getElementById('tear-reveal-name').textContent = ticket.prizeName;
+
+            document.getElementById('btn-trigger-tear').classList.remove('hidden');
+            document.getElementById('btn-finish-tear').classList.add('hidden');
+
+            openModal('player-tear-modal');
+        }
+
+        const coverEl = document.getElementById('tear-cover-sheet');
+        coverEl.addEventListener('touchstart', (e) => {
+            if (isTicketTorn) return;
+            touchStartX = e.touches[0].clientX;
+        }, { passive: true });
+
+        coverEl.addEventListener('touchmove', (e) => {
+            if (isTicketTorn) return;
+            const deltaX = e.touches[0].clientX - touchStartX;
+            if (deltaX > 10) {
+                coverEl.style.transform = `translateX(${deltaX}px) rotate(${deltaX * 0.05}deg)`;
+            }
+        }, { passive: true });
+
+        coverEl.addEventListener('touchend', (e) => {
+            if (isTicketTorn) return;
+            const deltaX = e.changedTouches[0].clientX - touchStartX;
+            if (deltaX > 65) {
+                performTicketTearAnimation();
+            } else {
+                coverEl.style.transform = 'translateX(0px) rotate(0deg)';
+            }
+        });
+
+        coverEl.addEventListener('click', () => {
+            if (!isTicketTorn) performTicketTearAnimation();
+        });
+
+        window.performTicketTearAnimation = function() {
+            if (isTicketTorn || !window.kujiState.pendingTearTicket) return;
+            isTicketTorn = true;
+
+            const { ticket } = window.kujiState.pendingTearTicket;
+            const cover = document.getElementById('tear-cover-sheet');
+            const modalCard = document.getElementById('tear-modal-card');
+            const ticketBox = document.getElementById('interactive-ticket-box');
+
+            cover.style.transform = '';
+            cover.classList.add('animate-peel');
+
+            // 1. 觸發多層次雷射光束、衝擊波、全屏閃光與震動回饋
+            triggerEpicTearEffects();
+            playTearSound();
+            if (navigator.vibrate) {
+                navigator.vibrate([100, 40, 180, 50, 220]);
+            }
+
+            if (modalCard) {
+                modalCard.classList.remove('animate-shake');
+                void modalCard.offsetWidth;
+                modalCard.classList.add('animate-shake');
+            }
+
+            setTimeout(() => {
+                cover.classList.add('hidden');
+                const isBig = ticket.isGrand;
+                playWinSound(isBig);
+
+                // 揭曉內容彈出與高光邊框
+                const revealContent = document.getElementById('tear-reveal-content');
+                revealContent.classList.add('animate-reveal');
+                if (isBig && ticketBox) {
+                    ticketBox.classList.remove('border-[#2EB5C0]');
+                    ticketBox.classList.add('border-amber-400', 'ring-4', 'ring-amber-300/60', 'shadow-[0_0_45px_rgba(251,191,36,0.75)]');
+                }
+
+                // 多波段彩帶與煙火噴發
+                if (typeof confetti === 'function') {
+                    confetti({
+                        particleCount: isBig ? 130 : 65,
+                        spread: isBig ? 100 : 75,
+                        startVelocity: isBig ? 48 : 35,
+                        origin: { y: 0.58 },
+                        colors: ['#2EB5C0', '#FBBF24', '#38BDF8', '#F59E0B', '#FFFFFF']
+                    });
+
+                    if (isBig) {
+                        setTimeout(() => {
+                            confetti({
+                                particleCount: 90,
+                                angle: 60,
+                                spread: 65,
+                                origin: { x: 0.1, y: 0.65 },
+                                colors: ['#FBBF24', '#F59E0B', '#2EB5C0', '#38BDF8']
+                            });
+                            confetti({
+                                particleCount: 90,
+                                angle: 120,
+                                spread: 65,
+                                origin: { x: 0.9, y: 0.65 },
+                                colors: ['#FBBF24', '#F59E0B', '#2EB5C0', '#38BDF8']
+                            });
+                        }, 260);
+                    }
+                }
+
+                document.getElementById('tear-step-prompt').textContent = '🎊 恭喜中獎 🎊';
+                document.getElementById('tear-modal-title').textContent = isBig ? '超級大獎得主就是您！' : '一番賞結果揭曉！';
+                document.getElementById('btn-trigger-tear').classList.add('hidden');
+                document.getElementById('btn-finish-tear').classList.remove('hidden');
+            }, 420);
+        };
+
+        function triggerEpicTearEffects() {
+            // 全屏高光閃爍
+            const flash = document.createElement('div');
+            flash.className = 'screen-flash-overlay';
+            document.body.appendChild(flash);
+            setTimeout(() => flash.remove(), 550);
+
+            // 放射雷射光柱
+            const laser = document.createElement('div');
+            laser.className = 'laser-rays-overlay';
+            document.body.appendChild(laser);
+            setTimeout(() => laser.remove(), 1200);
+
+            // 雙層能量衝擊波圓環
+            const ring1 = document.createElement('div');
+            ring1.className = 'shockwave-ring';
+            document.body.appendChild(ring1);
+            setTimeout(() => ring1.remove(), 900);
+
+            setTimeout(() => {
+                const ring2 = document.createElement('div');
+                ring2.className = 'shockwave-ring';
+                ring2.style.borderColor = '#FBBF24';
+                document.body.appendChild(ring2);
+                setTimeout(() => ring2.remove(), 900);
+            }, 140);
+        }
+
+        window.finishTearAndViewTicket = function() {
+            const ticketBox = document.getElementById('interactive-ticket-box');
+            const revealContent = document.getElementById('tear-reveal-content');
+            if (ticketBox) {
+                ticketBox.className = 'relative w-full h-56 rounded-2xl overflow-hidden shadow-xl border-2 border-[#2EB5C0] bg-slate-50 select-none touch-none transition-all duration-300';
+            }
+            if (revealContent) {
+                revealContent.classList.remove('animate-reveal');
+            }
+            closeModal('player-tear-modal');
+            switchPlayerTab('myprizes');
+        };
+
+        /**
+         * ==========================================
+         * 主持人後台管理、名單匯出與重置獎池
+         * ==========================================
+         */
+        window.openHostSettingsWithGuard = function() {
+            const data = window.kujiState.roomData;
+            if (!data) return;
+
+            const currentPin = (data.adminPin && data.adminPin !== '1688') ? data.adminPin : 'adpostjason';
+            openCustomDialog(
+                '主持人後台驗證',
+                '請輸入主持人密碼：',
+                true,
+                (inputVal) => {
+                    if (inputVal === currentPin) {
+                        populateAndOpenSettingsModal(data);
+                    } else {
+                        showToast('管理密碼錯誤！', 'error');
+                    }
+                }
+            );
+        };
+
+        function populateAndOpenSettingsModal(data) {
+            const activePin = (data.adminPin && data.adminPin !== '1688') ? data.adminPin : 'adpostjason';
+            document.getElementById('set-event-title').value = data.eventTitle;
+            document.getElementById('set-draw-limit').value = String(data.drawLimitPerUser || 1);
+            document.getElementById('set-passcode').value = data.passcode || '';
+            document.getElementById('set-admin-pin').value = activePin;
+
+            const container = document.getElementById('set-prizes-container');
+            container.innerHTML = '';
+            data.prizes.forEach(p => appendSettingPrizeRow(p.rank, p.name, p.count, Boolean(p.isGrand)));
+            updateSettingTotalCount();
+            openModal('host-settings-modal');
+        }
+
+        window.appendSettingPrizeRow = function(rank = '', name = '', count = 1, isGrand = false) {
+            const container = document.getElementById('set-prizes-container');
+            const row = document.createElement('div');
+            row.className = 'setting-prize-row grid grid-cols-12 gap-2 items-center bg-white p-2 rounded-xl border border-slate-200/80';
+            row.innerHTML = `
+                <div class="col-span-3 sm:col-span-2">
+                    <input type="text" class="input-rank w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[#1CA3B0] font-black text-xs text-center" value="${escapeHTML(rank)}" placeholder="賞別">
+                </div>
+                <div class="col-span-5 sm:col-span-6">
+                    <input type="text" class="input-name w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 text-xs font-medium" value="${escapeHTML(name)}" placeholder="獎品名稱">
+                </div>
+                <div class="col-span-2">
+                    <input type="number" min="1" max="200" oninput="updateSettingTotalCount()" class="input-count w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800 font-bold text-xs text-center" value="${count}">
+                </div>
+                <div class="col-span-1 text-center">
+                    <input type="checkbox" class="input-grand w-4 h-4 accent-amber-500 cursor-pointer" ${isGrand ? 'checked' : ''} title="勾選代表大獎（觸發全螢幕播報與暖金高光）">
+                </div>
+                <div class="col-span-1 text-center">
+                    <button onclick="removeSettingPrizeRow(this)" class="text-rose-400 hover:text-rose-600 font-bold text-sm px-1">
+                        ✕
+                    </button>
+                </div>
+            `;
+            container.appendChild(row);
+            updateSettingTotalCount();
+        };
+
+        window.addSettingPrizeRow = function() {
+            const rows = document.querySelectorAll('.setting-prize-row');
+            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            const nextLetter = letters[rows.length] || '特別';
+            appendSettingPrizeRow(`${nextLetter}賞`, '', 2, false);
+        };
+
+        window.removeSettingPrizeRow = function(btn) {
+            if (document.querySelectorAll('.setting-prize-row').length <= 1) {
+                showToast('至少需保留一個賞別！', 'error');
+                return;
+            }
+            btn.closest('.setting-prize-row').remove();
+            updateSettingTotalCount();
+        };
+
+        window.updateSettingTotalCount = function() {
+            let total = 0;
+            document.querySelectorAll('.input-count').forEach(inp => {
+                const v = parseInt(inp.value, 10);
+                if (!isNaN(v) && v > 0) total += v;
+            });
+            document.getElementById('set-total-tickets').textContent = total;
+        };
+
+        window.saveBasicRulesOnly = async function() {
+            if (!currentUser) return;
+            const title = document.getElementById('set-event-title').value.trim() || 'AD POST 尾牙一番賞抽獎平台';
+            const limit = parseInt(document.getElementById('set-draw-limit').value, 10) || 1;
+            const passcode = document.getElementById('set-passcode').value.trim();
+            const rawPin = document.getElementById('set-admin-pin').value.trim();
+            const adminPin = (rawPin && rawPin !== '1688') ? rawPin : 'adpostjason';
+
+            try {
+                await updateDoc(getRoomDocRef(), {
+                    eventTitle: title,
+                    drawLimitPerUser: limit,
+                    passcode: passcode,
+                    adminPin: adminPin
+                });
+                closeModal('host-settings-modal');
+                showToast('已更新活動參數（保留目前抽獎進度）！', 'success');
+            } catch (e) {
+                showToast('更新失敗：' + e.message, 'error');
+            }
+        };
+
+        window.confirmRebuildCloudPool = function() {
+            const title = document.getElementById('set-event-title').value.trim() || 'AD POST 尾牙一番賞抽獎平台';
+            const limit = parseInt(document.getElementById('set-draw-limit').value, 10) || 1;
+            const passcode = document.getElementById('set-passcode').value.trim();
+            const rawPin = document.getElementById('set-admin-pin').value.trim();
+            const adminPin = (rawPin && rawPin !== '1688') ? rawPin : 'adpostjason';
+
+            const rows = document.querySelectorAll('.setting-prize-row');
+            const newPrizes = [];
+            let valid = true;
+
+            rows.forEach((row, idx) => {
+                const rank = row.querySelector('.input-rank').value.trim();
+                const name = row.querySelector('.input-name').value.trim();
+                const count = parseInt(row.querySelector('.input-count').value, 10);
+                const isGrand = row.querySelector('.input-grand').checked;
+                if (!rank || !name || isNaN(count) || count < 1) {
+                    valid = false;
+                } else {
+                    newPrizes.push({
+                        id: `prize_${Date.now()}_${idx}`,
+                        rank,
+                        name,
+                        count,
+                        badgeBg: isGrand ? GRAND_BADGE_THEME : SAAS_BADGE_THEMES[idx % SAAS_BADGE_THEMES.length],
+                        isGrand: isGrand
+                    });
+                }
+            });
+
+            if (!valid || newPrizes.length === 0) {
+                showToast('請完整填寫所有賞別與有效數量！', 'error');
+                return;
+            }
+
+            openCustomDialog(
+                '確定建立全新獎池？',
+                '這將會清空所有同事目前的中獎紀錄，並重新洗牌產生全新籤紙同步給所有人！',
+                false,
+                async () => {
+                    try {
+                        const newTickets = buildShuffledTickets(newPrizes);
+                        const prevVer = window.kujiState.roomData?.poolVersion || 1;
+                        await setDoc(getRoomDocRef(), {
+                            eventTitle: title,
+                            drawLimitPerUser: limit,
+                            passcode: passcode,
+                            adminPin: adminPin,
+                            prizes: newPrizes,
+                            poolVersion: prevVer + 1,
+                            tickets: newTickets
+                        });
+                        closeModal('host-settings-modal');
+                        showToast('全新獎池已建立並同步至所有手機！', 'success');
+                    } catch (e) {
+                        showToast('建立失敗：' + e.message, 'error');
+                    }
+                }
+            );
+        };
+
+        window.openHostHistoryModal = function() {
+            const data = window.kujiState.roomData;
+            if (!data) return;
+
+            const drawn = data.tickets.filter(t => t.isDrawn).sort((a, b) => (a.order || 0) - (b.order || 0));
+            const tbody = document.getElementById('host-history-tbody');
+            const totalRecords = drawn.length;
+            document.getElementById('host-history-count').textContent = totalRecords;
+
+            if (totalRecords === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400">目前尚未有任何中獎紀錄</td></tr>`;
+            } else {
+                let rowsHtml = drawn.map(t => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 text-slate-500 font-medium">第 ${t.order} 抽</td>
+                        <td class="p-3 font-extrabold text-slate-800">${escapeHTML(t.winnerName || '')}</td>
+                        <td class="p-3 font-black text-[#1CA3B0]">NO.${String(t.ticketNumber).padStart(2, '0')}</td>
+                        <td class="p-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-black ${t.badgeBg}">${escapeHTML(t.rank)}</span></td>
+                        <td class="p-3 text-slate-800 font-bold">${escapeHTML(t.prizeName)}</td>
+                        <td class="p-3 text-xs text-slate-400 hidden md:table-cell">${t.drawnAt || ''}</td>
+                    </tr>
+                `).join('');
+
+                tbody.innerHTML = rowsHtml;
+            }
+            openModal('host-history-modal');
+        };
+
+        window.copyHostHistoryText = function() {
+            const data = window.kujiState.roomData;
+            if (!data) return;
+            const drawn = data.tickets.filter(t => t.isDrawn).sort((a, b) => (a.order || 0) - (b.order || 0));
+            if (drawn.length === 0) {
+                showToast('目前沒有紀錄可複製', 'info');
+                return;
+            }
+            const lines = [
+                `【${data.eventTitle} - 中獎名單】`,
+                ...drawn.map(t => `第${t.order}抽 | ${t.winnerName} | 籤號:${t.ticketNumber} | ${t.rank} - ${t.prizeName} (${t.drawnAt})`)
+            ];
+            copyTextToClipboard(lines.join('\n'), '已複製完整中獎名單到剪貼簿！');
+        };
+
+        window.exportHostHistoryCSV = function() {
+            const data = window.kujiState.roomData;
+            if (!data) return;
+            const drawn = data.tickets.filter(t => t.isDrawn).sort((a, b) => (a.order || 0) - (b.order || 0));
+            if (drawn.length === 0) {
+                showToast('目前沒有紀錄可匯出', 'info');
+                return;
+            }
+            let csv = '\uFEFF抽出順序,中獎人姓名,籤紙號碼,賞別,獎品名稱,抽出時間\n';
+            drawn.forEach(t => {
+                csv += `${t.order},"${(t.winnerName||'').replace(/"/g,'""')}",${t.ticketNumber},"${t.rank}","${t.prizeName.replace(/"/g,'""')}",${t.drawnAt||''}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${data.eventTitle}_尾牙中獎名單.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('CSV 名單已下載！', 'success');
+        };
+
+        /**
+         * ==========================================
+         * Web Audio API 清脆合成音效系統
+         * ==========================================
+         */
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        window.toggleSound = function() {
+            window.kujiState.soundEnabled = !window.kujiState.soundEnabled;
+            const on = window.kujiState.soundEnabled;
+            const hostText = document.getElementById('host-sound-text');
+            if (hostText) hostText.textContent = on ? '音效開啟' : '音效靜音';
+
+            if (on) {
+                initAudio();
+                playClickSound();
+                showToast('音效已開啟', 'success');
+            } else {
+                showToast('音效已靜音', 'info');
+            }
+        };
+
+        function playClickSound() {
+            if (!window.kujiState.soundEnabled) return;
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(680, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1020, audioCtx.currentTime + 0.07);
+                gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.07);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.07);
+            } catch (e) {}
+        }
+
+        function playTearSound() {
+            if (!window.kujiState.soundEnabled) return;
+            try {
+                initAudio();
+                const dur = 0.35;
+                const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < data.length; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.15));
+                }
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buf;
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1900, audioCtx.currentTime);
+                filter.frequency.exponentialRampToValueAtTime(3400, audioCtx.currentTime + dur);
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.55, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur);
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+                noise.start();
+            } catch (e) {}
+        }
+
+        function playWinSound(isGrand = false) {
+            if (!window.kujiState.soundEnabled) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const notes = isGrand ? [587.33, 739.99, 880.00, 1174.66, 880.00, 1174.66] : [587.33, 739.99, 880.00, 1174.66];
+                const step = isGrand ? 0.1 : 0.08;
+                notes.forEach((freq, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = isGrand ? 'triangle' : 'sine';
+                    const start = now + i * step;
+                    const dur = i === notes.length - 1 ? 0.45 : 0.16;
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0.01, start);
+                    gain.gain.linearRampToValueAtTime(0.22, start + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(start);
+                    osc.stop(start + dur);
+                });
+            } catch (e) {}
+        }
+
+        /**
+         * ==========================================
+         * 共用 UI 輔助工具 (Modal / Dialog / Toast / Copy)
+         * ==========================================
+         */
+        window.openModal = function(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        };
+
+        window.closeModal = function(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        };
+
+        let dialogConfirmHandler = null;
+        function openCustomDialog(title, message, withInput, onConfirm) {
+            document.getElementById('dialog-title').textContent = title;
+            document.getElementById('dialog-message').textContent = message;
+            const input = document.getElementById('dialog-input');
+            if (withInput) {
+                input.value = '';
+                input.classList.remove('hidden');
+            } else {
+                input.classList.add('hidden');
+            }
+            dialogConfirmHandler = () => onConfirm(input.value);
+            openModal('custom-dialog-modal');
+            if (withInput) setTimeout(() => input.focus(), 100);
+        }
+
+        window.closeCustomDialog = function() {
+            closeModal('custom-dialog-modal');
+            dialogConfirmHandler = null;
+        };
+
+        document.getElementById('dialog-confirm-btn').onclick = () => {
+            if (typeof dialogConfirmHandler === 'function') {
+                dialogConfirmHandler();
+            }
+            closeCustomDialog();
+        };
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const div = document.createElement('div');
+            const styles = {
+                success: 'bg-[#1CA3B0] text-white border-teal-300',
+                error: 'bg-rose-500 text-white border-rose-300',
+                info: 'bg-slate-800 text-white border-slate-600'
+            };
+            div.className = `px-4 py-2.5 rounded-full border shadow-xl text-xs sm:text-sm font-bold text-center transition-all duration-300 opacity-0 -translate-y-2 ${styles[type]}`;
+            div.textContent = msg;
+            container.appendChild(div);
+            requestAnimationFrame(() => div.classList.remove('opacity-0', '-translate-y-2'));
+            setTimeout(() => {
+                div.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => div.remove(), 300);
+            }, 3000);
+        }
+
+        function copyTextToClipboard(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'success');
+            } catch (e) {
+                showToast('複製失敗，請手動選取複製', 'error');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        bootstrapApp();
+    </script>
+</body>
+</html>
