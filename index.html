@@ -246,9 +246,90 @@
             animation: flashBurst 0.5s ease-out forwards;
         }
 
+        /* ========================================== */
+        /* 抽籤堂風格：市松紋 (Ichimatsu) 與弓道開獎動畫 */
+        /* ========================================== */
+        .ichimatsu-frame {
+            background-color: #FFFDF7;
+            background-image:
+                linear-gradient(45deg, #FDE68A 25%, transparent 25%),
+                linear-gradient(-45deg, #FDE68A 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #99F6E4 75%),
+                linear-gradient(-45deg, transparent 75%, #FECDD3 75%);
+            background-size: 24px 24px;
+            background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+        }
+
+        .ichimatsu-frame-grand {
+            background-color: #FFFBEB;
+            background-image:
+                linear-gradient(45deg, #FCD34D 25%, transparent 25%),
+                linear-gradient(-45deg, #FCD34D 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #FCA5A5 75%),
+                linear-gradient(-45deg, transparent 75%, #FDE047 75%);
+            background-size: 24px 24px;
+            background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+        }
+
+        .kujibikido-skip-btn {
+            background: linear-gradient(180deg, #4D7C0F 0%, #365314 100%);
+            border: 2px solid #FDE047;
+            color: #FEF9C3;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+            transition: transform 0.15s ease, filter 0.15s ease;
+        }
+        .kujibikido-skip-btn:hover {
+            filter: brightness(1.15);
+            transform: scale(1.05);
+        }
+        .kujibikido-skip-btn:active {
+            transform: scale(0.95);
+        }
+
+        .kujibikido-claim-btn {
+            background: linear-gradient(180deg, #EF4444 0%, #DC2626 100%);
+            border: 2px solid #FDE047;
+            color: #FFFFFF;
+            font-weight: 900;
+            box-shadow: 0 6px 18px rgba(220, 38, 38, 0.45);
+            transition: all 0.2s ease;
+        }
+        .kujibikido-claim-btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.08);
+        }
+
+        @keyframes pulseAura {
+            0%, 100% { transform: scale(0.92); opacity: 0.85; }
+            50% { transform: scale(1.18); opacity: 1; }
+        }
+        .animate-aura {
+            animation: pulseAura 0.38s ease-in-out infinite;
+        }
+
+        @keyframes cardPopIn {
+            0% { transform: scale(0.55) translateY(24px); opacity: 0; }
+            65% { transform: scale(1.05) translateY(-4px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .animate-card-pop {
+            animation: cardPopIn 0.52s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
         #qrcode-box img, #qrcode-box canvas {
             margin: 0 auto;
             border-radius: 10px;
+        }
+
+        /* 雙重保險：隱藏常見第三方託管平台自動注入的右下角懸浮浮水印 */
+        a[href*="netlify.com"][style*="fixed"],
+        div[id*="netlify"],
+        iframe[id*="netlify"] {
+            display: none !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
         }
 
         /* 自訂清爽捲軸 */
@@ -603,15 +684,30 @@
             </div>
         </div>
 
-        <!-- 步驟 B：已報到後的手機抽獎主介面 -->
-        <div id="player-main-section" class="hidden flex-grow flex flex-col pb-20">
+        <!-- 步驟 B：已報到後的手機抽獎主介面 (上方膠囊分頁切換 + 底部充足留白) -->
+        <div id="player-main-section" class="hidden flex-grow flex-col pb-20">
             
-            <!-- 個人抽獎額度狀態列 (已移除修改按鈕) -->
+            <!-- 個人抽獎額度狀態列 -->
             <div class="bg-white px-4 py-2.5 border-b border-slate-200/80 flex items-center justify-between text-xs">
                 <span class="text-slate-600 font-medium">
                     剩餘可抽次數：<strong id="player-quota-left" class="text-base text-[#1CA3B0] font-black">1</strong> 次
                 </span>
-                <span class="text-[#2EB5C0] font-bold">adpost尾牙大獎不要停</span>
+                <span class="text-[#2EB5C0] font-bold">🏹 弓箭傳說試煉開獎</span>
+            </div>
+
+            <!-- 頂部膠囊分段分頁切換器 -->
+            <div class="px-4 pt-3.5">
+                <div class="bg-slate-200/75 p-1 rounded-full grid grid-cols-2 gap-1 shadow-inner">
+                    <button id="nav-btn-draw" onclick="switchPlayerTab('draw')" class="py-2 rounded-full flex items-center justify-center gap-1.5 bg-white text-[#1CA3B0] font-extrabold text-xs shadow-sm transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/></svg>
+                        <span>抽獎大廳</span>
+                    </button>
+                    <button id="nav-btn-myprizes" onclick="switchPlayerTab('myprizes')" class="py-2 rounded-full flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-800 font-bold text-xs transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>
+                        <span>我的中獎券</span>
+                        <span id="player-myprize-badge" class="hidden bg-rose-500 text-white text-[10px] px-1.5 py-0.2 rounded-full font-black leading-tight">0</span>
+                    </button>
+                </div>
             </div>
 
             <!-- 分頁 1：抽獎大廳 (Tab: Draw) -->
@@ -655,78 +751,120 @@
                     <!-- JS 動態生成專屬中獎券 -->
                 </div>
             </div>
-
-            <!-- 手機版底部導覽列 -->
-            <nav class="fixed bottom-0 left-0 right-0 max-w-lg mx-auto bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-2 z-30">
-                <button id="nav-btn-draw" onclick="switchPlayerTab('draw')" class="py-3 flex flex-col items-center justify-center gap-1 text-[#1CA3B0] font-extrabold text-xs border-t-2 border-[#2EB5C0] bg-teal-50/40">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/></svg>
-                    <span>抽獎大廳</span>
-                </button>
-                <button id="nav-btn-myprizes" onclick="switchPlayerTab('myprizes')" class="py-3 flex flex-col items-center justify-center gap-1 text-slate-400 font-bold text-xs relative">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>
-                    <span>我的中獎券</span>
-                    <span id="player-myprize-badge" class="hidden absolute top-2 right-1/4 bg-rose-500 text-white text-[10px] px-1.5 rounded-full font-black">0</span>
-                </button>
-            </nav>
         </div>
     </div>
 
-    <!-- ========================================== -->
-    <!-- 彈窗 A：手機版「互動撕籤」專屬體驗 Modal -->
-    <!-- ========================================== -->
-    <div id="player-tear-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-50 hidden items-center justify-center p-4">
-        <div id="tear-modal-card" class="max-w-sm w-full bg-white rounded-3xl p-6 text-center relative shadow-2xl border border-slate-100 overflow-visible">
-            
-            <div id="tear-step-prompt" class="inline-block px-3 py-1 rounded-full bg-teal-50 text-[#1CA3B0] font-extrabold text-xs mb-2">
-                ★ 已鎖定您的幸運籤 ★
-            </div>
-            <h3 id="tear-modal-title" class="text-2xl font-black text-slate-800 mb-5">
-                請撕開一番賞籤紙！
-            </h3>
+    <!-- ========================================================================= -->
+    <!-- 彈窗 A：全新《弓箭傳說 Archero》互動小遊戲 ＋ 「抽籤堂」和風弓道落雷開獎動畫 -->
+    <!-- ========================================================================= -->
+    <div id="player-tear-modal" class="fixed inset-0 bg-slate-950/92 backdrop-blur-md z-50 hidden items-center justify-center p-2.5 sm:p-4 select-none">
+        <div id="gacha-stage-wrapper" class="max-w-md w-full rounded-3xl overflow-hidden shadow-[0_20px_70px_rgba(0,0,0,0.75)] border-2 border-teal-400/40 bg-slate-900 relative flex flex-col">
 
-            <!-- 擬真可滑動 / 可點擊撕開的籤紙卡片 -->
-            <div id="interactive-ticket-box" class="relative w-full h-56 rounded-2xl overflow-hidden shadow-xl border-2 border-[#2EB5C0] bg-slate-50 select-none touch-none transition-all duration-300">
-                
-                <!-- 底層：揭曉的獎品結果 -->
-                <div id="tear-reveal-content" class="absolute inset-0 p-5 flex flex-col items-center justify-center text-center bg-gradient-to-b from-white via-teal-50/40 to-amber-50/50">
-                    <span id="tear-reveal-rank" class="px-4 py-1 rounded-full font-black text-sm shadow-sm mb-2.5 bg-amber-400 text-amber-950">
-                        A賞
+            <!-- 頂部狀態列：籤號徽章 + 經典抽籤堂風格 SKIP 膠囊按鈕 -->
+            <div class="px-4 py-2.5 bg-slate-900/95 border-b border-slate-800 flex items-center justify-between z-30">
+                <div class="flex items-center gap-2">
+                    <span id="gacha-ticket-badge" class="px-2.5 py-0.5 rounded-full bg-teal-500/20 border border-teal-400/50 text-teal-300 font-black text-xs">
+                        NO. 01
                     </span>
-                    <div id="tear-reveal-name" class="text-xl sm:text-2xl font-black text-slate-800 leading-snug">
+                    <span id="gacha-phase-label" class="text-xs font-extrabold text-white/90 tracking-wide">
+                        🏹 弓箭傳說：尾牙試煉
+                    </span>
+                </div>
+                <button id="gacha-skip-btn" onclick="skipToFinalPrizeCard()" class="kujibikido-skip-btn px-3.5 py-1 rounded-full text-xs flex items-center gap-1">
+                    <span>SKIP</span>
+                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M4.555 5.168A1 1 0 003 6v8a1 1 0 001.555.832L10 11.202V14a1 1 0 001.555.832l6-4a1 1 0 000-1.664l-6-4A1 1 0 0010 6v2.798L4.555 5.168z"/></svg>
+                </button>
+            </div>
+
+            <!-- 階段 1：《弓箭傳說 (Archero)》互動射擊競技場 -->
+            <div id="phase-archero-game" class="relative w-full aspect-[3/4] max-h-[72vh] bg-slate-800 overflow-hidden touch-none">
+                <canvas id="archero-canvas" class="w-full h-full block"></canvas>
+
+                <!-- 頂部 Boss 血條與技能 Buff 標籤 -->
+                <div class="absolute top-3 left-4 right-4 pointer-events-none flex flex-col items-center">
+                    <div class="flex items-center justify-between w-full text-[11px] font-black text-amber-300 mb-1 drop-shadow">
+                        <span>👾 尾牙幸運扇靶寶箱怪</span>
+                        <span id="archero-skill-tag" class="px-2 py-0.5 rounded-full bg-emerald-500/30 border border-emerald-300/60 text-emerald-200 text-[10px]">
+                            ⚡ 正向雙箭＋斜向箭 覺醒
+                        </span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-950/85 rounded-full p-0.5 border border-amber-400/50 shadow-inner">
+                        <div id="archero-boss-hp-bar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-yellow-300 rounded-full transition-all duration-150" style="width: 100%;"></div>
+                    </div>
+                </div>
+
+                <!-- 底部操作教學浮層 -->
+                <div id="archero-tutorial-hint" class="absolute bottom-3 left-3 right-3 pointer-events-none flex items-center justify-between bg-slate-950/75 backdrop-blur-sm border border-white/15 rounded-2xl px-3.5 py-2 text-white">
+                    <div class="text-xs font-bold leading-snug">
+                        <span class="text-teal-300 font-black">按住滑動</span> 走位閃避 • <span class="text-amber-300 font-black">放開停下</span> 自動連射破箱！
+                    </div>
+                    <button onclick="startCutsceneFromGame()" class="pointer-events-auto px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-[11px] font-extrabold text-amber-200 flex-shrink-0 ml-2">
+                        直接開獎 →
+                    </button>
+                </div>
+            </div>
+
+            <!-- 階段 2：日本「抽籤堂」風格和風弓道射扇 ＆ 落雷開獎動畫 Canvas -->
+            <div id="phase-kujibikido-cutscene" class="hidden relative w-full aspect-[3/4] max-h-[72vh] bg-sky-950 overflow-hidden">
+                <canvas id="cutscene-canvas" class="w-full h-full block"></canvas>
+                <!-- 字幕提示 -->
+                <div id="cutscene-caption" class="absolute bottom-5 inset-x-0 text-center pointer-events-none">
+                    <span class="px-4 py-1.5 rounded-full bg-black/55 border border-white/30 text-white font-black text-sm tracking-widest shadow-lg">
+                        一箭入魂・祈願開運！
+                    </span>
+                </div>
+            </div>
+
+            <!-- 階段 3：抽籤堂風格「市松紋格紋框」最終賞品揭曉卡 -->
+            <div id="phase-prize-card" class="hidden p-4 sm:p-5 ichimatsu-frame">
+                <div id="prize-card-inner" class="bg-white/95 rounded-2xl border-4 border-red-500 shadow-2xl p-5 text-center relative overflow-hidden animate-card-pop">
+                    <!-- 右上角斜向「中獎確定!!」緞帶 -->
+                    <div id="prize-corner-ribbon" class="absolute top-3 -right-9 w-36 py-1 bg-gradient-to-r from-teal-500 to-emerald-500 text-white font-black text-[11px] tracking-wider rotate-45 shadow-md">
+                        中獎確定!!
+                    </div>
+
+                    <!-- 左上角籤號標記 -->
+                    <div class="flex items-center justify-between mb-3">
+                        <span id="card-ticket-number" class="px-3 py-0.5 rounded-full bg-slate-100 border border-slate-300 text-slate-700 font-black text-xs">
+                            籤號 NO.01
+                        </span>
+                    </div>
+
+                    <!-- 中央和風拱門立牌展示框 (仿抽籤堂立牌展示窗) -->
+                    <div id="prize-showcase-arch" class="mx-auto w-44 h-44 rounded-t-full rounded-b-2xl bg-gradient-to-b from-amber-50 via-white to-teal-50 border-2 border-amber-300 shadow-inner flex flex-col items-center justify-center p-4 relative mb-3">
+                        <div id="prize-arch-icon" class="text-5xl mb-1.5 drop-shadow">🎯</div>
+                        <div class="text-[11px] font-black text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">
+                            尾牙幸運賞品獲得!!
+                        </div>
+                        <div id="prize-verify-chip" class="text-[10px] font-mono font-bold text-slate-500 mt-1.5">
+                            請憑中獎券向特助核對領獎
+                        </div>
+                    </div>
+
+                    <!-- 賞別徽章 (S賞 / A賞 / B賞...) -->
+                    <div class="my-2">
+                        <span id="tear-reveal-rank" class="inline-block px-5 py-1.5 rounded-full font-black text-base sm:text-lg shadow-md bg-amber-400 text-amber-950">
+                            A賞
+                        </span>
+                    </div>
+
+                    <!-- 獎品完整名稱 -->
+                    <div id="tear-reveal-name" class="text-lg sm:text-xl font-black text-slate-800 leading-snug px-2 mb-4">
                         獎品名稱載入中...
                     </div>
-                </div>
 
-                <!-- 表層：待撕開的 AD POST 水藍籤紙封面 -->
-                <div id="tear-cover-sheet" class="absolute inset-0 adpost-gradient text-white flex flex-col justify-between p-5 cursor-pointer z-10 transition-transform duration-150">
-                    <div class="flex items-center justify-between border-b border-dashed border-white/50 pb-2">
-                        <span class="font-extrabold tracking-widest text-xs">AD POST ICHIBAN KUJI</span>
-                        <span id="tear-ticket-no" class="font-black text-lg">NO. 01</span>
-                    </div>
-
-                    <div class="my-auto flex flex-col items-center justify-center">
-                        <div class="w-14 h-14 rounded-full bg-white/20 border-2 border-dashed border-white flex items-center justify-center text-white mb-2.5 animate-pulse">
-                            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
-                        </div>
-                        <div class="font-black text-lg">向右滑動 或 點擊撕開</div>
-                        <div class="text-xs text-white/85 font-medium mt-0.5">揭曉您的尾牙幸運大獎！</div>
-                    </div>
-
-                    <div class="text-[10px] text-white/75 font-bold tracking-wider">
-                        ※ 撕開後自動存入「我的中獎券」
+                    <!-- 底部抽籤堂風格紅金「查看獎品」按鈕 -->
+                    <div class="space-y-2">
+                        <button onclick="finishTearAndViewTicket()" class="w-full kujibikido-claim-btn py-3 rounded-full text-base tracking-wide flex items-center justify-center gap-2">
+                            <span>✦ 查看獎品（存入我的中獎券）✦</span>
+                        </button>
+                        <button onclick="replayCurrentCutscene()" class="w-full py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs transition">
+                            ↻ 再看一次射箭開獎動畫
+                        </button>
                     </div>
                 </div>
             </div>
 
-            <!-- 底部操作按鈕 -->
-            <div class="mt-6">
-                <button id="btn-trigger-tear" onclick="performTicketTearAnimation()" class="w-full saas-btn-primary py-3.5 rounded-full text-base">
-                    立即撕開籤紙！
-                </button>
-                <button id="btn-finish-tear" onclick="finishTearAndViewTicket()" class="hidden w-full gold-highlight-btn py-3.5 rounded-full text-base">
-                    收下獎品！查看我的中獎券
-                </button>
-            </div>
         </div>
     </div>
 
@@ -1506,7 +1644,12 @@
                         <div class="absolute top-0 left-0 right-0 h-1.5 ${t.isGrand ? 'bg-amber-400' : 'adpost-gradient'}"></div>
                         <div class="flex items-center justify-between border-b border-dashed border-slate-200 pb-2.5 mb-2.5">
                             <span class="px-3 py-0.5 rounded-full font-black text-xs ${t.badgeBg}">${escapeHTML(t.rank)}</span>
-                            <span class="text-xs font-extrabold text-[#1CA3B0] bg-teal-50 px-2.5 py-0.5 rounded-full">籤號 NO.${String(t.ticketNumber).padStart(2, '0')}</span>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="replayTicketAnimationByNo(${t.ticketNumber})" class="text-[11px] font-extrabold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-0.5 rounded-full transition flex items-center gap-1">
+                                    <span>🏹 重播開獎</span>
+                                </button>
+                                <span class="text-xs font-extrabold text-[#1CA3B0] bg-teal-50 px-2.5 py-0.5 rounded-full">籤號 NO.${String(t.ticketNumber).padStart(2, '0')}</span>
+                            </div>
                         </div>
                         <div class="text-lg font-black text-slate-800 mb-1">${escapeHTML(t.prizeName)}</div>
                         <div class="flex items-center justify-between text-xs text-slate-500 mt-2 pt-2 border-t border-slate-100">
@@ -1529,13 +1672,13 @@
             if (tabName === 'draw') {
                 tabDraw.classList.remove('hidden');
                 tabPrizes.classList.add('hidden');
-                btnDraw.className = 'py-3 flex flex-col items-center justify-center gap-1 text-[#1CA3B0] font-extrabold text-xs border-t-2 border-[#2EB5C0] bg-teal-50/40';
-                btnPrizes.className = 'py-3 flex flex-col items-center justify-center gap-1 text-slate-400 font-bold text-xs relative';
+                btnDraw.className = 'py-2 rounded-full flex items-center justify-center gap-1.5 bg-white text-[#1CA3B0] font-extrabold text-xs shadow-sm transition-all';
+                btnPrizes.className = 'py-2 rounded-full flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-800 font-bold text-xs transition-all';
             } else {
                 tabDraw.classList.add('hidden');
                 tabPrizes.classList.remove('hidden');
-                btnPrizes.className = 'py-3 flex flex-col items-center justify-center gap-1 text-[#1CA3B0] font-extrabold text-xs border-t-2 border-[#2EB5C0] bg-teal-50/40 relative';
-                btnDraw.className = 'py-3 flex flex-col items-center justify-center gap-1 text-slate-400 font-bold text-xs';
+                btnPrizes.className = 'py-2 rounded-full flex items-center justify-center gap-1.5 bg-white text-[#1CA3B0] font-extrabold text-xs shadow-sm transition-all';
+                btnDraw.className = 'py-2 rounded-full flex items-center justify-center gap-1.5 text-slate-600 hover:text-slate-800 font-bold text-xs transition-all';
             }
         };
 
@@ -1622,177 +1765,1093 @@
         };
 
         /**
-         * ==========================================
-         * 手機版擬真滑動/點擊撕籤體驗
-         * ==========================================
+         * =========================================================================
+         * 全新雙階段互動開獎引擎：
+         * Phase 1: 《弓箭傳說 (Archero)》走位連射破箱小遊戲
+         * Phase 2: 日本「抽籤堂 (Kujibikido)」和風弓道射扇 ＋ 大獎落雷閃電揭曉動畫
+         * Phase 3: 市松紋和風賞品揭曉卡
+         * =========================================================================
          */
-        let isTicketTorn = false;
-        let touchStartX = 0;
+        let archeroRAF = null;
+        let cutsceneRAF = null;
+        let archeroGameState = null;
 
-        function openInteractiveTearModal(ticket) {
-            isTicketTorn = false;
-            window.kujiState.pendingTearTicket = { ticket };
+        // 從「我的中獎券」隨時重播開獎動畫
+        window.replayTicketAnimationByNo = function(ticketNo) {
+            const data = window.kujiState.roomData;
+            if (!data) return;
+            const found = data.tickets.find(t => t.ticketNumber === ticketNo);
+            if (!found) return;
+            window.kujiState.pendingTearTicket = { ticket: found };
+            prepareTicketModalUI(found);
+            openModal('player-tear-modal');
+            startKujibikidoCutscene(found);
+        };
 
-            const cover = document.getElementById('tear-cover-sheet');
-            cover.classList.remove('animate-peel', 'hidden');
-            cover.style.transform = 'translateX(0px) rotate(0deg)';
-            cover.style.opacity = '1';
+        window.replayCurrentCutscene = function() {
+            if (!window.kujiState.pendingTearTicket) return;
+            startKujibikidoCutscene(window.kujiState.pendingTearTicket.ticket);
+        };
 
-            document.getElementById('tear-step-prompt').textContent = '★ 已為您鎖定幸運籤 ★';
-            document.getElementById('tear-modal-title').textContent = '請撕開一番賞籤紙！';
-            document.getElementById('tear-ticket-no').textContent = `NO. ${String(ticket.ticketNumber).padStart(2, '0')}`;
+        function prepareTicketModalUI(ticket) {
+            const noStr = String(ticket.ticketNumber).padStart(2, '0');
+            document.getElementById('gacha-ticket-badge').textContent = `NO. ${noStr}`;
+            document.getElementById('card-ticket-number').textContent = `籤號 NO.${noStr}`;
 
             const rankBadge = document.getElementById('tear-reveal-rank');
             rankBadge.textContent = ticket.rank;
-            rankBadge.className = `px-4 py-1 rounded-full font-black text-sm shadow-sm mb-2.5 ${ticket.badgeBg}`;
+            rankBadge.className = `inline-block px-6 py-1.5 rounded-full font-black text-base sm:text-lg shadow-md ${ticket.badgeBg}`;
             document.getElementById('tear-reveal-name').textContent = ticket.prizeName;
 
-            document.getElementById('btn-trigger-tear').classList.remove('hidden');
-            document.getElementById('btn-finish-tear').classList.add('hidden');
+            const verifyCode = `ADP-${noStr}-${(ticket.winnerUid || currentUser?.uid || 'VIP').slice(0, 4).toUpperCase()}`;
+            document.getElementById('prize-verify-chip').textContent = `核對碼：${verifyCode}`;
 
-            openModal('player-tear-modal');
+            // 依是否為大獎切換市松紋配色與緞帶
+            const cardContainer = document.getElementById('phase-prize-card');
+            const cardInner = document.getElementById('prize-card-inner');
+            const ribbon = document.getElementById('prize-corner-ribbon');
+            const archIcon = document.getElementById('prize-arch-icon');
+
+            if (ticket.isGrand) {
+                cardContainer.className = 'hidden p-4 sm:p-5 ichimatsu-frame-grand';
+                cardInner.className = 'bg-white/95 rounded-2xl border-4 border-amber-400 shadow-[0_0_45px_rgba(251,191,36,0.65)] p-5 text-center relative overflow-hidden animate-card-pop';
+                ribbon.className = 'absolute top-3 -right-9 w-36 py-1 bg-gradient-to-r from-amber-500 via-red-500 to-amber-500 text-white font-black text-[11px] tracking-wider rotate-45 shadow-md';
+                ribbon.textContent = '神級大獎!!';
+                archIcon.textContent = '👑';
+            } else {
+                cardContainer.className = 'hidden p-4 sm:p-5 ichimatsu-frame';
+                cardInner.className = 'bg-white/95 rounded-2xl border-4 border-[#2EB5C0] shadow-2xl p-5 text-center relative overflow-hidden animate-card-pop';
+                ribbon.className = 'absolute top-3 -right-9 w-36 py-1 bg-gradient-to-r from-[#2EB5C0] to-emerald-500 text-white font-black text-[11px] tracking-wider rotate-45 shadow-md';
+                ribbon.textContent = '中獎確定!!';
+                archIcon.textContent = '🪭';
+            }
         }
 
-        const coverEl = document.getElementById('tear-cover-sheet');
-        coverEl.addEventListener('touchstart', (e) => {
-            if (isTicketTorn) return;
-            touchStartX = e.touches[0].clientX;
-        }, { passive: true });
-
-        coverEl.addEventListener('touchmove', (e) => {
-            if (isTicketTorn) return;
-            const deltaX = e.touches[0].clientX - touchStartX;
-            if (deltaX > 10) {
-                coverEl.style.transform = `translateX(${deltaX}px) rotate(${deltaX * 0.05}deg)`;
+        function stopAllGachaLoops() {
+            if (archeroRAF) {
+                cancelAnimationFrame(archeroRAF);
+                archeroRAF = null;
             }
-        }, { passive: true });
-
-        coverEl.addEventListener('touchend', (e) => {
-            if (isTicketTorn) return;
-            const deltaX = e.changedTouches[0].clientX - touchStartX;
-            if (deltaX > 65) {
-                performTicketTearAnimation();
-            } else {
-                coverEl.style.transform = 'translateX(0px) rotate(0deg)';
+            if (cutsceneRAF) {
+                cancelAnimationFrame(cutsceneRAF);
+                cutsceneRAF = null;
             }
-        });
+        }
 
-        coverEl.addEventListener('click', () => {
-            if (!isTicketTorn) performTicketTearAnimation();
-        });
+        // 搶籤成功後開啟「弓箭傳說」試煉視窗
+        function openInteractiveTearModal(ticket) {
+            stopAllGachaLoops();
+            window.kujiState.pendingTearTicket = { ticket };
+            prepareTicketModalUI(ticket);
 
-        window.performTicketTearAnimation = function() {
-            if (isTicketTorn || !window.kujiState.pendingTearTicket) return;
-            isTicketTorn = true;
+            document.getElementById('gacha-phase-label').textContent = '🏹 弓箭傳說：尾牙試煉';
+            document.getElementById('gacha-skip-btn').classList.remove('hidden');
+            document.getElementById('phase-archero-game').classList.remove('hidden');
+            document.getElementById('phase-kujibikido-cutscene').classList.add('hidden');
+            document.getElementById('phase-prize-card').classList.add('hidden');
 
-            const { ticket } = window.kujiState.pendingTearTicket;
-            const cover = document.getElementById('tear-cover-sheet');
-            const modalCard = document.getElementById('tear-modal-card');
-            const ticketBox = document.getElementById('interactive-ticket-box');
+            openModal('player-tear-modal');
+            requestAnimationFrame(() => initArcheroMiniGame(ticket));
+        }
 
-            cover.style.transform = '';
-            cover.classList.add('animate-peel');
-
-            // 1. 觸發多層次雷射光束、衝擊波、全屏閃光與震動回饋
-            triggerEpicTearEffects();
-            playTearSound();
-            if (navigator.vibrate) {
-                navigator.vibrate([100, 40, 180, 50, 220]);
-            }
-
-            if (modalCard) {
-                modalCard.classList.remove('animate-shake');
-                void modalCard.offsetWidth;
-                modalCard.classList.add('animate-shake');
-            }
-
-            setTimeout(() => {
-                cover.classList.add('hidden');
-                const isBig = ticket.isGrand;
-                playWinSound(isBig);
-
-                // 揭曉內容彈出與高光邊框
-                const revealContent = document.getElementById('tear-reveal-content');
-                revealContent.classList.add('animate-reveal');
-                if (isBig && ticketBox) {
-                    ticketBox.classList.remove('border-[#2EB5C0]');
-                    ticketBox.classList.add('border-amber-400', 'ring-4', 'ring-amber-300/60', 'shadow-[0_0_45px_rgba(251,191,36,0.75)]');
-                }
-
-                // 多波段彩帶與煙火噴發
-                if (typeof confetti === 'function') {
-                    confetti({
-                        particleCount: isBig ? 130 : 65,
-                        spread: isBig ? 100 : 75,
-                        startVelocity: isBig ? 48 : 35,
-                        origin: { y: 0.58 },
-                        colors: ['#2EB5C0', '#FBBF24', '#38BDF8', '#F59E0B', '#FFFFFF']
-                    });
-
-                    if (isBig) {
-                        setTimeout(() => {
-                            confetti({
-                                particleCount: 90,
-                                angle: 60,
-                                spread: 65,
-                                origin: { x: 0.1, y: 0.65 },
-                                colors: ['#FBBF24', '#F59E0B', '#2EB5C0', '#38BDF8']
-                            });
-                            confetti({
-                                particleCount: 90,
-                                angle: 120,
-                                spread: 65,
-                                origin: { x: 0.9, y: 0.65 },
-                                colors: ['#FBBF24', '#F59E0B', '#2EB5C0', '#38BDF8']
-                            });
-                        }, 260);
-                    }
-                }
-
-                document.getElementById('tear-step-prompt').textContent = '🎊 恭喜中獎 🎊';
-                document.getElementById('tear-modal-title').textContent = isBig ? '超級大獎得主就是您！' : '一番賞結果揭曉！';
-                document.getElementById('btn-trigger-tear').classList.add('hidden');
-                document.getElementById('btn-finish-tear').classList.remove('hidden');
-            }, 420);
+        window.startCutsceneFromGame = function() {
+            if (!window.kujiState.pendingTearTicket) return;
+            startKujibikidoCutscene(window.kujiState.pendingTearTicket.ticket);
         };
 
-        function triggerEpicTearEffects() {
-            // 全屏高光閃爍
-            const flash = document.createElement('div');
-            flash.className = 'screen-flash-overlay';
-            document.body.appendChild(flash);
-            setTimeout(() => flash.remove(), 550);
+        window.skipToFinalPrizeCard = function() {
+            if (!window.kujiState.pendingTearTicket) return;
+            stopAllGachaLoops();
+            revealFinalKujibikidoCard(window.kujiState.pendingTearTicket.ticket);
+        };
 
-            // 放射雷射光柱
-            const laser = document.createElement('div');
-            laser.className = 'laser-rays-overlay';
-            document.body.appendChild(laser);
-            setTimeout(() => laser.remove(), 1200);
+        // =========================================================================
+        // Phase 1: 《弓箭傳說 (Archero)》Canvas 2D 迷你地牢射擊引擎
+        // =========================================================================
+        function initArcheroMiniGame(ticket) {
+            stopAllGachaLoops();
+            const canvas = document.getElementById('archero-canvas');
+            if (!canvas) return;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const W = Math.max(300, Math.floor(rect.width || 340));
+            const H = Math.max(380, Math.floor(rect.height || 440));
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = W * dpr;
+            canvas.height = H * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
 
-            // 雙層能量衝擊波圓環
-            const ring1 = document.createElement('div');
-            ring1.className = 'shockwave-ring';
-            document.body.appendChild(ring1);
-            setTimeout(() => ring1.remove(), 900);
+            const hpBar = document.getElementById('archero-boss-hp-bar');
+            if (hpBar) hpBar.style.width = '100%';
 
-            setTimeout(() => {
-                const ring2 = document.createElement('div');
-                ring2.className = 'shockwave-ring';
-                ring2.style.borderColor = '#FBBF24';
-                document.body.appendChild(ring2);
-                setTimeout(() => ring2.remove(), 900);
-            }, 140);
+            const maxBossHp = 120;
+            archeroGameState = {
+                W, H,
+                cleared: false,
+                clearTimer: 0,
+                hero: {
+                    x: W / 2,
+                    y: H * 0.76,
+                    r: 16,
+                    speed: 3.4,
+                    shootCooldown: 10,
+                    facingAngle: -Math.PI / 2,
+                    shieldFlash: 0
+                },
+                boss: {
+                    x: W / 2,
+                    y: H * 0.23,
+                    r: 30,
+                    vx: 1.55,
+                    hp: maxBossHp,
+                    maxHp: maxBossHp,
+                    hitFlash: 0,
+                    orbTimer: 45
+                },
+                joystick: {
+                    active: false,
+                    startX: 0,
+                    startY: 0,
+                    currX: 0,
+                    currY: 0,
+                    dx: 0,
+                    dy: 0
+                },
+                arrows: [],
+                orbs: [],
+                particles: [],
+                floatingTexts: [],
+                coins: []
+            };
+
+            // 綁定觸控與滑鼠虛擬搖桿事件
+            const getLocalPos = (clientX, clientY) => {
+                const r = canvas.getBoundingClientRect();
+                return {
+                    x: ((clientX - r.left) / r.width) * W,
+                    y: ((clientY - r.top) / r.height) * H
+                };
+            };
+
+            const onPointerDown = (cx, cy) => {
+                if (!archeroGameState || archeroGameState.cleared) return;
+                initAudio();
+                const p = getLocalPos(cx, cy);
+                const js = archeroGameState.joystick;
+                js.active = true;
+                js.startX = p.x;
+                js.startY = p.y;
+                js.currX = p.x;
+                js.currY = p.y;
+                js.dx = 0;
+                js.dy = 0;
+            };
+
+            const onPointerMove = (cx, cy) => {
+                if (!archeroGameState || !archeroGameState.joystick.active) return;
+                const p = getLocalPos(cx, cy);
+                const js = archeroGameState.joystick;
+                const maxR = 42;
+                let vx = p.x - js.startX;
+                let vy = p.y - js.startY;
+                const dist = Math.hypot(vx, vy);
+                if (dist > maxR) {
+                    vx = (vx / dist) * maxR;
+                    vy = (vy / dist) * maxR;
+                }
+                js.currX = js.startX + vx;
+                js.currY = js.startY + vy;
+                js.dx = dist > 4 ? vx / maxR : 0;
+                js.dy = dist > 4 ? vy / maxR : 0;
+            };
+
+            const onPointerUp = () => {
+                if (!archeroGameState) return;
+                archeroGameState.joystick.active = false;
+                archeroGameState.joystick.dx = 0;
+                archeroGameState.joystick.dy = 0;
+            };
+
+            canvas.onmousedown = (e) => onPointerDown(e.clientX, e.clientY);
+            window.onmousemove = (e) => onPointerMove(e.clientX, e.clientY);
+            window.onmouseup = onPointerUp;
+
+            canvas.ontouchstart = (e) => {
+                if (e.touches.length > 0) onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+            };
+            canvas.ontouchmove = (e) => {
+                if (e.touches.length > 0) onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+            };
+            canvas.ontouchend = onPointerUp;
+
+            function loopArchero() {
+                if (!archeroGameState) return;
+                updateArcheroState(ticket);
+                drawArcheroArena(ctx, archeroGameState, ticket);
+                if (archeroGameState) {
+                    archeroRAF = requestAnimationFrame(loopArchero);
+                }
+            }
+            archeroRAF = requestAnimationFrame(loopArchero);
+        }
+
+        function updateArcheroState(ticket) {
+            const st = archeroGameState;
+            const { W, H, hero, boss, joystick } = st;
+
+            if (st.cleared) {
+                st.clearTimer++;
+                // 金幣飛向英雄吸收特效
+                st.coins.forEach(c => {
+                    c.x += (hero.x - c.x) * 0.16;
+                    c.y += (hero.y - c.y) * 0.16;
+                });
+                st.particles.forEach(pt => {
+                    pt.x += pt.vx;
+                    pt.y += pt.vy;
+                    pt.life -= 0.03;
+                });
+                st.particles = st.particles.filter(pt => pt.life > 0);
+
+                if (st.clearTimer === 46) {
+                    startKujibikidoCutscene(ticket);
+                    return;
+                }
+                return;
+            }
+
+            // 1. Boss 左右游走與發射彈幕
+            boss.x += boss.vx;
+            if (boss.x < 54 || boss.x > W - 54) boss.vx *= -1;
+            if (boss.hitFlash > 0) boss.hitFlash--;
+
+            boss.orbTimer--;
+            if (boss.orbTimer <= 0) {
+                boss.orbTimer = 58;
+                const baseAngle = Math.atan2(hero.y - boss.y, hero.x - boss.x);
+                [-0.32, 0, 0.32].forEach(offset => {
+                    st.orbs.push({
+                        x: boss.x,
+                        y: boss.y + 18,
+                        vx: Math.cos(baseAngle + offset) * 2.35,
+                        vy: Math.sin(baseAngle + offset) * 2.35,
+                        r: 7
+                    });
+                });
+            }
+
+            // 2. 英雄移動 vs 停下自動瞄準連射 (經典弓箭傳說核心手感！)
+            const isMoving = Math.hypot(joystick.dx, joystick.dy) > 0.08;
+            if (isMoving) {
+                hero.x = Math.max(26, Math.min(W - 26, hero.x + joystick.dx * hero.speed));
+                hero.y = Math.max(H * 0.38, Math.min(H - 36, hero.y + joystick.dy * hero.speed));
+                hero.facingAngle = Math.atan2(joystick.dy, joystick.dx);
+                hero.shootCooldown = 7; // 停下瞬間立刻開火
+            } else {
+                // 靜止時自動鎖定 Boss 並連射「正向雙箭 + 斜向箭」
+                const aim = Math.atan2(boss.y - hero.y, boss.x - hero.x);
+                hero.facingAngle = aim;
+                hero.shootCooldown--;
+                if (hero.shootCooldown <= 0) {
+                    hero.shootCooldown = 17;
+                    playArrowShootSound();
+                    const perpX = Math.cos(aim + Math.PI / 2) * 6;
+                    const perpY = Math.sin(aim + Math.PI / 2) * 6;
+
+                    // 正向雙箭
+                    st.arrows.push({ x: hero.x - perpX, y: hero.y - perpY, vx: Math.cos(aim) * 8.8, vy: Math.sin(aim) * 8.8, angle: aim, dmg: 14 });
+                    st.arrows.push({ x: hero.x + perpX, y: hero.y + perpY, vx: Math.cos(aim) * 8.8, vy: Math.sin(aim) * 8.8, angle: aim, dmg: 14 });
+                    // 斜向輔助箭
+                    [-0.24, 0.24].forEach(spread => {
+                        const a = aim + spread;
+                        st.arrows.push({ x: hero.x, y: hero.y, vx: Math.cos(a) * 8.4, vy: Math.sin(a) * 8.4, angle: a, dmg: 10 });
+                    });
+                }
+            }
+
+            if (hero.shieldFlash > 0) hero.shieldFlash--;
+
+            // 3. 飛箭碰撞更新
+            for (let i = st.arrows.length - 1; i >= 0; i--) {
+                const ar = st.arrows[i];
+                ar.x += ar.vx;
+                ar.y += ar.vy;
+
+                if (ar.x < -20 || ar.x > W + 20 || ar.y < -20 || ar.y > H + 20) {
+                    st.arrows.splice(i, 1);
+                    continue;
+                }
+
+                if (Math.hypot(ar.x - boss.x, ar.y - boss.y) < boss.r + 8) {
+                    const isCrit = Math.random() < 0.35;
+                    const actualDmg = isCrit ? Math.round(ar.dmg * 1.5) : ar.dmg;
+                    boss.hp = Math.max(0, boss.hp - actualDmg);
+                    boss.hitFlash = 6;
+                    playBossHitSound(isCrit);
+
+                    const hpBar = document.getElementById('archero-boss-hp-bar');
+                    if (hpBar) hpBar.style.width = `${Math.round((boss.hp / boss.maxHp) * 100)}%`;
+
+                    // 暴擊飄字
+                    st.floatingTexts.push({
+                        x: boss.x + (Math.random() * 28 - 14),
+                        y: boss.y - 18,
+                        text: isCrit ? `暴擊 -${actualDmg}!` : `-${actualDmg}`,
+                        color: isCrit ? '#FDE047' : '#FFFFFF',
+                        life: 1
+                    });
+
+                    // 命中火花
+                    for (let k = 0; k < 5; k++) {
+                        st.particles.push({
+                            x: ar.x,
+                            y: ar.y,
+                            vx: (Math.random() - 0.5) * 4.5,
+                            vy: (Math.random() - 0.5) * 4.5,
+                            color: isCrit ? '#FBBF24' : '#38BDF8',
+                            life: 1
+                        });
+                    }
+                    st.arrows.splice(i, 1);
+
+                    // Boss 擊破！爆金幣並進入抽籤堂神射手開獎動畫
+                    if (boss.hp <= 0 && !st.cleared) {
+                        st.cleared = true;
+                        st.orbs = [];
+                        playBossDefeatSound();
+                        if (navigator.vibrate) navigator.vibrate([80, 40, 140]);
+                        for (let c = 0; c < 18; c++) {
+                            const ang = (Math.PI * 2 * c) / 18;
+                            st.coins.push({
+                                x: boss.x + Math.cos(ang) * (25 + Math.random() * 35),
+                                y: boss.y + Math.sin(ang) * (25 + Math.random() * 35)
+                            });
+                        }
+                        for (let p = 0; p < 24; p++) {
+                            st.particles.push({
+                                x: boss.x,
+                                y: boss.y,
+                                vx: (Math.random() - 0.5) * 7,
+                                vy: (Math.random() - 0.5) * 7,
+                                color: p % 2 === 0 ? '#FDE047' : '#2EB5C0',
+                                life: 1.2
+                            });
+                        }
+                    }
+                }
+            }
+
+            // 4. 敵方彈幕碰撞（尾牙歡樂無敵護盾，絕不扣籤）
+            for (let i = st.orbs.length - 1; i >= 0; i--) {
+                const ob = st.orbs[i];
+                ob.x += ob.vx;
+                ob.y += ob.vy;
+                if (ob.x < -15 || ob.x > W + 15 || ob.y < -15 || ob.y > H + 15) {
+                    st.orbs.splice(i, 1);
+                    continue;
+                }
+                if (Math.hypot(ob.x - hero.x, ob.y - hero.y) < hero.r + ob.r) {
+                    hero.shieldFlash = 14;
+                    st.floatingTexts.push({
+                        x: hero.x,
+                        y: hero.y - 22,
+                        text: '🛡️ 幸運護盾 MISS!',
+                        color: '#67E8F9',
+                        life: 1
+                    });
+                    st.orbs.splice(i, 1);
+                }
+            }
+
+            // 5. 粒子與飄字更新
+            st.particles.forEach(pt => {
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.life -= 0.04;
+            });
+            st.particles = st.particles.filter(pt => pt.life > 0);
+
+            st.floatingTexts.forEach(ft => {
+                ft.y -= 0.9;
+                ft.life -= 0.032;
+            });
+            st.floatingTexts = st.floatingTexts.filter(ft => ft.life > 0);
+        }
+
+        function drawArcheroArena(ctx, st) {
+            const { W, H, hero, boss, joystick } = st;
+            ctx.clearRect(0, 0, W, H);
+
+            // 1. 弓箭傳說經典地牢石磚棋盤地板
+            const tile = 36;
+            for (let y = 0; y < H; y += tile) {
+                for (let x = 0; x < W; x += tile) {
+                    const isEven = ((x / tile) + (y / tile)) % 2 === 0;
+                    ctx.fillStyle = isEven ? '#1E293B' : '#192334';
+                    ctx.fillRect(x, y, tile, tile);
+                }
+            }
+
+            // 競技場邊界石牆與上方拱門
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(4, 4, W - 8, H - 8);
+
+            // 頂部傳送黃金大門
+            ctx.fillStyle = st.cleared ? '#FDE047' : '#0F172A';
+            ctx.beginPath();
+            ctx.arc(W / 2, 10, 28, 0, Math.PI);
+            ctx.fill();
+            ctx.strokeStyle = '#F59E0B';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // 2. 繪製 Boss（尾牙紅金扇靶寶箱怪）
+            if (!st.cleared) {
+                ctx.save();
+                ctx.translate(boss.x, boss.y);
+                if (boss.hitFlash > 0) {
+                    ctx.scale(1.12, 0.9);
+                }
+                // 底部陰影
+                ctx.fillStyle = 'rgba(0,0,0,0.35)';
+                ctx.beginPath();
+                ctx.ellipse(0, 28, 28, 9, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 扇形光環背飾
+                ctx.fillStyle = boss.hitFlash > 0 ? '#FFFFFF' : '#DC2626';
+                ctx.beginPath();
+                ctx.moveTo(0, 12);
+                ctx.arc(0, 12, 36, Math.PI * 1.15, Math.PI * 1.85);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = '#FDE047';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                // 寶箱本體
+                ctx.fillStyle = boss.hitFlash > 0 ? '#FEF08A' : '#B45309';
+                ctx.beginPath();
+                ctx.roundRect(-22, -10, 44, 32, 7);
+                ctx.fill();
+                ctx.strokeStyle = '#FDE047';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                // 寶箱中心紅心靶紋
+                ctx.fillStyle = '#FEF08A';
+                ctx.beginPath();
+                ctx.arc(0, 6, 8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#DC2626';
+                ctx.beginPath();
+                ctx.arc(0, 6, 4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 3. 繪製通關吸收金幣
+            st.coins.forEach(c => {
+                ctx.fillStyle = '#FACC15';
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#FEF08A';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            });
+
+            // 4. 繪製敵方彈幕光球
+            st.orbs.forEach(ob => {
+                ctx.fillStyle = '#FB7185';
+                ctx.beginPath();
+                ctx.arc(ob.x, ob.y, ob.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#FFE4E6';
+                ctx.beginPath();
+                ctx.arc(ob.x - 1.5, ob.y - 1.5, ob.r * 0.45, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 5. 繪製玩家發射的翠綠/水藍能量飛箭
+            st.arrows.forEach(ar => {
+                ctx.save();
+                ctx.translate(ar.x, ar.y);
+                ctx.rotate(ar.angle);
+                // 箭尾光跡
+                ctx.strokeStyle = '#2DD4BF';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(-14, 0);
+                ctx.lineTo(8, 0);
+                ctx.stroke();
+                // 發光箭頭
+                ctx.fillStyle = '#FEF08A';
+                ctx.beginPath();
+                ctx.moveTo(12, 0);
+                ctx.lineTo(4, -4.5);
+                ctx.lineTo(4, 4.5);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 6. 繪製玩家 AD POST 神射手英雄
+            ctx.save();
+            ctx.translate(hero.x, hero.y);
+            // 腳下光圈（靜止射擊時亮金色蓄力圈，移動時水藍圈）
+            const isMoving = Math.hypot(joystick.dx, joystick.dy) > 0.08;
+            ctx.strokeStyle = isMoving ? 'rgba(56, 189, 248, 0.7)' : 'rgba(250, 204, 21, 0.85)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(0, 2, hero.r + 5, 0, Math.PI * 2);
+            ctx.stroke();
+
+            if (hero.shieldFlash > 0) {
+                ctx.fillStyle = 'rgba(103, 232, 249, 0.35)';
+                ctx.beginPath();
+                ctx.arc(0, 0, hero.r + 11, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 披風與身體
+            ctx.fillStyle = '#1CA3B0';
+            ctx.beginPath();
+            ctx.arc(0, 2, hero.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 英雄頭部與頭帶
+            ctx.fillStyle = '#FDE68A';
+            ctx.beginPath();
+            ctx.arc(0, -3, 9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#EF4444';
+            ctx.fillRect(-9, -8, 18, 3.5);
+
+            // 手持和弓朝向目標
+            ctx.rotate(hero.facingAngle);
+            ctx.strokeStyle = '#FBBF24';
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            ctx.arc(8, 0, 14, -Math.PI * 0.42, Math.PI * 0.42);
+            ctx.stroke();
+            ctx.restore();
+
+            // 7. 粒子與暴擊傷害飄字
+            st.particles.forEach(pt => {
+                ctx.globalAlpha = Math.max(0, Math.min(1, pt.life));
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            st.floatingTexts.forEach(ft => {
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.font = '900 13px "Plus Jakarta Sans", "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+            });
+            ctx.globalAlpha = 1;
+
+            // 8. 擊破通關橫幅
+            if (st.cleared) {
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+                ctx.fillRect(0, H / 2 - 36, W, 72);
+                ctx.font = '900 22px "Noto Sans TC", sans-serif';
+                ctx.fillStyle = '#FDE047';
+                ctx.textAlign = 'center';
+                ctx.fillText('✨ STAGE CLEAR！神箭開獎 ✨', W / 2, H / 2 + 8);
+            }
+
+            // 9. 繪製半透明虛擬搖桿 (Touch Virtual Joystick)
+            if (joystick.active && !st.cleared) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+                ctx.strokeStyle = 'rgba(46, 181, 192, 0.75)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(joystick.startX, joystick.startY, 42, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(46, 181, 192, 0.9)';
+                ctx.beginPath();
+                ctx.arc(joystick.currX, joystick.currY, 18, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // =========================================================================
+        // Phase 2: 日本「抽籤堂 (Kujibikido)」和風弓道射扇 ＆ 大獎落雷開獎動畫
+        // 完整重現影片分鏡：
+        // 0.0s ~ 1.35s: 森林晴空下神射手拉滿和弓，箭尖聚氣（翠綠 -> 緋紅粉光 -> 大獎耀金彩光）
+        // 1.35s ~ 2.25s: 飛箭破空疾馳，一箭正中遠處竹竿上的「紅金同心圓摺扇靶」紅心！
+        // 2.25s ~ 3.25s: 青白神光放射爆發 ＋ 若為 S賞/A賞(isGrand) 降下狂暴紫金雷霆落雷閃電！
+        // 3.25s: 轉入市松紋最終賞品揭曉卡
+        // =========================================================================
+        function startKujibikidoCutscene(ticket) {
+            stopAllGachaLoops();
+            archeroGameState = null;
+
+            document.getElementById('gacha-phase-label').textContent = '🎌 一箭入魂・開獎演出';
+            document.getElementById('gacha-skip-btn').classList.remove('hidden');
+            document.getElementById('phase-archero-game').classList.add('hidden');
+            document.getElementById('phase-prize-card').classList.add('hidden');
+
+            const stageEl = document.getElementById('phase-kujibikido-cutscene');
+            stageEl.classList.remove('hidden');
+
+            const canvas = document.getElementById('cutscene-canvas');
+            const rect = stageEl.getBoundingClientRect();
+            const W = Math.max(300, Math.floor(rect.width || 340));
+            const H = Math.max(380, Math.floor(rect.height || 440));
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = W * dpr;
+            canvas.height = H * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            const captionSpan = document.querySelector('#cutscene-caption span');
+            const isGrand = Boolean(ticket.isGrand);
+            const startTime = performance.now();
+            let playedWhoosh = false;
+            let playedHit = false;
+            let playedThunder = false;
+
+            playBowChargeSound(isGrand);
+
+            function renderCutsceneFrame(now) {
+                const elapsed = (now - startTime) / 1000; // 秒
+                ctx.clearRect(0, 0, W, H);
+
+                if (elapsed < 1.38) {
+                    // 【分鏡 1：和弓滿月拉弓 ＆ 箭尖聚氣變色】 (對應影片 0:18 ~ 0:22)
+                    const p = elapsed / 1.38;
+                    if (captionSpan) {
+                        captionSpan.textContent = isGrand && p > 0.62
+                            ? '⚡ 極限神力覺醒！！ ⚡'
+                            : '凝神聚氣・滿月拉弓...';
+                    }
+                    drawScene1BowCharge(ctx, W, H, p, isGrand);
+                } else if (elapsed < 2.28) {
+                    // 【分鏡 2：疾風飛箭命中紅金扇靶紅心】 (對應影片 0:22 ~ 0:23)
+                    if (!playedWhoosh) {
+                        playedWhoosh = true;
+                        playArrowWhooshSound();
+                    }
+                    const p = (elapsed - 1.38) / 0.90;
+                    if (p > 0.52 && !playedHit) {
+                        playedHit = true;
+                        playFanBullseyeSound();
+                        if (navigator.vibrate) navigator.vibrate([70, 30, 120]);
+                    }
+                    if (captionSpan) captionSpan.textContent = p < 0.52 ? '疾風一矢！！' : '🎯 正中紅心・大吉開運！！';
+                    drawScene2FanTargetHit(ctx, W, H, p, isGrand);
+                } else if (elapsed < 3.28) {
+                    // 【分鏡 3：全屏青白神光爆發 ＆ 大獎狂暴落雷閃電】 (對應影片 0:24 & 0:27 閃電特效)
+                    if (!playedThunder) {
+                        playedThunder = true;
+                        playThunderBurstSound(isGrand);
+                        if (navigator.vibrate) navigator.vibrate(isGrand ? [120, 40, 200, 40, 260] : [120, 50, 140]);
+                    }
+                    const p = (elapsed - 2.28) / 1.0;
+                    if (captionSpan) captionSpan.textContent = isGrand ? '⚡ 雷霆降臨・特賞確定！！ ⚡' : '✨ 神光綻放・賞品揭曉！！ ✨';
+                    drawScene3LightAndThunder(ctx, W, H, p, isGrand);
+                } else {
+                    // 進入最終市松紋揭曉卡
+                    stopAllGachaLoops();
+                    revealFinalKujibikidoCard(ticket);
+                    return;
+                }
+
+                cutsceneRAF = requestAnimationFrame(renderCutsceneFrame);
+            }
+
+            cutsceneRAF = requestAnimationFrame(renderCutsceneFrame);
+        }
+
+        // 分鏡 1 繪製：晴空綠林、巫女/射手拉滿和弓、遠處黑扇剪影與箭尖能量光球
+        function drawScene1BowCharge(ctx, W, H, p, isGrand) {
+            // 晴空漸層背景
+            const sky = ctx.createLinearGradient(0, 0, 0, H);
+            sky.addColorStop(0, '#38BDF8');
+            sky.addColorStop(0.6, '#BAE6FD');
+            sky.addColorStop(1, '#DCFCE7');
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, W, H);
+
+            // 遠景翠綠森林樹叢
+            const treeColors = ['#15803D', '#16A34A', '#22C55E'];
+            for (let layer = 0; layer < 3; layer++) {
+                ctx.fillStyle = treeColors[layer];
+                const baseY = H * (0.62 + layer * 0.12);
+                ctx.beginPath();
+                ctx.moveTo(0, H);
+                for (let x = -20; x <= W + 40; x += 48) {
+                    ctx.arc(x, baseY + Math.sin(x + layer) * 10, 38, Math.PI, 0);
+                }
+                ctx.lineTo(W, H);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // 右方遠處扇靶立竿剪影 (如影片 0:20 右側遠景扇靶)
+            const fanX = W * 0.78;
+            const fanY = H * 0.47;
+            ctx.strokeStyle = '#1E293B';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(fanX, fanY);
+            ctx.lineTo(fanX, fanY + 95);
+            ctx.stroke();
+
+            ctx.fillStyle = '#0F172A';
+            ctx.beginPath();
+            ctx.moveTo(fanX, fanY + 4);
+            ctx.arc(fanX, fanY + 4, 24, Math.PI * 1.15, Math.PI * 1.85);
+            ctx.closePath();
+            ctx.fill();
+
+            // 左前景：和風神射手袖口（白袖＋緋紅袴配色）與拉滿的和弓
+            const pullOffset = Math.min(1, p * 1.35) * 34; // 拉弓張力位移
+            const bowX = W * 0.44;
+            const bowY = H * 0.52;
+
+            // 射手白衣袖與護手剪影
+            ctx.fillStyle = '#EF4444'; // 緋紅袴裙
+            ctx.beginPath();
+            ctx.moveTo(0, H);
+            ctx.lineTo(W * 0.34, H);
+            ctx.lineTo(W * 0.28, H * 0.66);
+            ctx.lineTo(0, H * 0.64);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#F8FAFC'; // 純白巫女/弓道袖
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-10, H * 0.45);
+            ctx.quadraticCurveTo(W * 0.22, H * 0.40, bowX - 6, bowY - 8);
+            ctx.lineTo(bowX - 12, bowY + 26);
+            ctx.quadraticCurveTo(W * 0.16, H * 0.66, -10, H * 0.68);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 傳統修長和弓 (Yumi) 彎曲弓身
+            ctx.strokeStyle = '#78350F';
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(bowX - 16, bowY - 155);
+            ctx.quadraticCurveTo(bowX + 34 + pullOffset * 0.35, bowY, bowX - 18, bowY + 155);
+            ctx.stroke();
+
+            // 繃緊的白色弓弦
+            const stringPullX = bowX - 58 - pullOffset;
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(bowX - 16, bowY - 155);
+            ctx.lineTo(stringPullX, bowY);
+            ctx.lineTo(bowX - 18, bowY + 155);
+            ctx.stroke();
+
+            // 搭在弓上的羽箭
+            const arrowTipX = bowX + 38 - pullOffset * 0.25;
+            ctx.strokeStyle = '#FDE68A';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(stringPullX, bowY);
+            ctx.lineTo(arrowTipX, bowY - 4);
+            ctx.stroke();
+
+            // 箭尖聚氣能量光球（重現影片 0:21 粉紅/金色閃耀聚氣星芒！）
+            const auraRadius = 16 + p * 48 + Math.sin(p * 28) * 6;
+            let coreColor = '#34D399'; // 初期翠綠風之氣息
+            let outerColor = 'rgba(46, 181, 192, 0.0)';
+            let midColor = 'rgba(244, 63, 94, 0.75)';
+
+            if (p > 0.35) {
+                coreColor = '#FB7185'; // 轉為抽籤堂招牌櫻桃緋紅粉光
+                midColor = 'rgba(244, 63, 94, 0.85)';
+            }
+            if (isGrand && p > 0.62) {
+                coreColor = '#FEF08A'; // 大獎專屬：覺醒成璀璨黃金彩光！
+                midColor = 'rgba(251, 191, 36, 0.95)';
+            }
+
+            const grad = ctx.createRadialGradient(arrowTipX, bowY - 4, 2, arrowTipX, bowY - 4, auraRadius);
+            grad.addColorStop(0, '#FFFFFF');
+            grad.addColorStop(0.32, coreColor);
+            grad.addColorStop(0.68, midColor);
+            grad.addColorStop(1, outerColor);
+
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(arrowTipX, bowY - 4, auraRadius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 十字星芒閃光線
+            ctx.save();
+            ctx.translate(arrowTipX, bowY - 4);
+            ctx.rotate(p * 5);
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 2.5;
+            for (let i = 0; i < 4; i++) {
+                ctx.rotate(Math.PI / 4);
+                ctx.beginPath();
+                ctx.moveTo(-auraRadius * 0.85, 0);
+                ctx.lineTo(auraRadius * 0.85, 0);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        // 分鏡 2 繪製：紅金摺扇靶特寫 ＆ 飛箭貫穿紅心 (對應影片 0:23)
+        function drawScene2FanTargetHit(ctx, W, H, p, isGrand) {
+            // 晴空與動態速度線背景
+            const sky = ctx.createLinearGradient(0, 0, 0, H);
+            sky.addColorStop(0, '#0284C7');
+            sky.addColorStop(0.7, '#7DD3FC');
+            sky.addColorStop(1, '#BBF7D0');
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, W, H);
+
+            // 底部樹冠
+            ctx.fillStyle = '#16A34A';
+            for (let x = -10; x <= W + 30; x += 42) {
+                ctx.beginPath();
+                ctx.arc(x, H - 15, 36, Math.PI, 0);
+                ctx.fill();
+            }
+
+            // 疾風速度線
+            ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 12; i++) {
+                const ly = (i * 43 + p * 220) % H;
+                ctx.beginPath();
+                ctx.moveTo(0, ly);
+                ctx.lineTo(W, ly - 24);
+                ctx.stroke();
+            }
+
+            const hitOccurred = p >= 0.52;
+            const shakeX = hitOccurred ? (Math.random() - 0.5) * 10 * (1 - p) : 0;
+            const shakeY = hitOccurred ? (Math.random() - 0.5) * 10 * (1 - p) : 0;
+
+            const cx = W * 0.52 + shakeX;
+            const cy = H * 0.50 + shakeY;
+
+            // 扇靶立竿
+            ctx.strokeStyle = '#1E293B';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy + 20);
+            ctx.lineTo(cx, H);
+            ctx.stroke();
+
+            // 朱紅摺扇靶面 (日本弓道「扇の的」朱紅配金色同心圓)
+            const fanR = 96;
+            ctx.save();
+            ctx.translate(cx, cy + 28);
+            if (hitOccurred) {
+                ctx.rotate(Math.sin((p - 0.52) * 35) * 0.12);
+            }
+
+            // 扇骨與朱紅扇面
+            ctx.fillStyle = '#EA580C';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, fanR, Math.PI * 1.12, Math.PI * 1.88);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = '#FDE047';
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+
+            // 摺扇放射線條紋理
+            ctx.strokeStyle = 'rgba(124, 45, 18, 0.35)';
+            ctx.lineWidth = 1.5;
+            for (let a = 1.18; a <= 1.82; a += 0.08) {
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(Math.cos(Math.PI * a) * fanR, Math.sin(Math.PI * a) * fanR);
+                ctx.stroke();
+            }
+
+            // 扇心金色螺旋同心圓紅心靶
+            const bullY = -fanR * 0.58;
+            [22, 14, 6].forEach((r, idx) => {
+                ctx.strokeStyle = idx % 2 === 0 ? '#FDE047' : '#FEF08A';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(0, bullY, r, 0, Math.PI * 2);
+                ctx.stroke();
+            });
+            ctx.restore();
+
+            // 飛箭軌跡與命中瞬間
+            const targetBullX = cx;
+            const targetBullY = cy + 28 - fanR * 0.58;
+            const flightP = Math.min(1, p / 0.52);
+            const arrowX = -60 + (targetBullX + 60) * flightP;
+            const arrowY = H * 0.72 + (targetBullY - H * 0.72) * flightP;
+            const angle = Math.atan2(targetBullY - H * 0.72, targetBullX + 60);
+
+            ctx.save();
+            ctx.translate(arrowX, arrowY);
+            ctx.rotate(angle);
+            // 箭身與白羽
+            ctx.strokeStyle = '#FEF3C7';
+            ctx.lineWidth = 4.5;
+            ctx.beginPath();
+            ctx.moveTo(-68, 0);
+            ctx.lineTo(0, 0);
+            ctx.stroke();
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.moveTo(-66, 0);
+            ctx.lineTo(-78, -9);
+            ctx.lineTo(-56, -9);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(-66, 0);
+            ctx.lineTo(-78, 9);
+            ctx.lineTo(-56, 9);
+            ctx.closePath();
+            ctx.fill();
+
+            // 箭尖神光
+            ctx.fillStyle = isGrand ? '#FDE047' : '#38BDF8';
+            ctx.beginPath();
+            ctx.arc(0, 0, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 命中紅心後的擴散衝擊波光環
+            if (hitOccurred) {
+                const burstP = (p - 0.52) / 0.48;
+                ctx.strokeStyle = isGrand ? `rgba(253, 224, 71, ${1 - burstP})` : `rgba(56, 189, 248, ${1 - burstP})`;
+                ctx.lineWidth = 8 * (1 - burstP) + 2;
+                ctx.beginPath();
+                ctx.arc(targetBullX, targetBullY, 12 + burstP * 145, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+
+        // 分鏡 3 繪製：青白放射光束爆發 ＋ 大獎專屬紫金雷霆落雷閃電 (對應影片 0:24 & 0:27)
+        function drawScene3LightAndThunder(ctx, W, H, p, isGrand) {
+            // 底色：大獎為雷雲深紫藍爆閃，一般獎為青白聖光爆閃
+            const bg = ctx.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, Math.max(W, H));
+            if (isGrand) {
+                bg.addColorStop(0, '#FFFFFF');
+                bg.addColorStop(0.38, '#E0E7FF');
+                bg.addColorStop(0.72, '#6366F1');
+                bg.addColorStop(1, '#1E1B4B');
+            } else {
+                bg.addColorStop(0, '#FFFFFF');
+                bg.addColorStop(0.45, '#CCFBF1');
+                bg.addColorStop(0.85, '#38BDF8');
+                bg.addColorStop(1, '#0284C7');
+            }
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, W, H);
+
+            // 高速旋轉放射神光光束
+            ctx.save();
+            ctx.translate(W / 2, H / 2);
+            ctx.rotate(p * 2.4);
+            const rayCount = 16;
+            for (let i = 0; i < rayCount; i++) {
+                ctx.rotate((Math.PI * 2) / rayCount);
+                ctx.fillStyle = i % 2 === 0
+                    ? 'rgba(255, 255, 255, 0.72)'
+                    : (isGrand ? 'rgba(253, 224, 71, 0.55)' : 'rgba(45, 212, 191, 0.45)');
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(-28, -Math.max(W, H));
+                ctx.lineTo(28, -Math.max(W, H));
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // 若為大獎 (S賞/A賞/勾選大獎)：繪製影片 0:27 震撼落雷閃電劈落特效！
+            if (isGrand) {
+                const boltSeeds = [W * 0.28, W * 0.52, W * 0.74];
+                boltSeeds.forEach((startX, idx) => {
+                    ctx.save();
+                    ctx.strokeStyle = idx === 1 ? '#FEF08A' : '#E0F2FE';
+                    ctx.shadowColor = idx === 1 ? '#F59E0B' : '#38BDF8';
+                    ctx.shadowBlur = 22;
+                    ctx.lineWidth = idx === 1 ? 6 : 3.5;
+                    ctx.beginPath();
+                    let curX = startX;
+                    let curY = 0;
+                    ctx.moveTo(curX, curY);
+                    while (curY < H) {
+                        curY += 26 + Math.random() * 22;
+                        curX += (Math.random() - 0.5) * 52;
+                        ctx.lineTo(curX, curY);
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                });
+            }
+
+            // 尾段純白轉場閃光融入最終賞品卡
+            if (p > 0.68) {
+                const whiteAlpha = Math.min(1, (p - 0.68) / 0.32);
+                ctx.fillStyle = `rgba(255, 255, 255, ${whiteAlpha})`;
+                ctx.fillRect(0, 0, W, H);
+            }
+        }
+
+        // Phase 3: 顯示抽籤堂風格「市松紋格紋邊框」賞品揭曉卡
+        function revealFinalKujibikidoCard(ticket) {
+            stopAllGachaLoops();
+            document.getElementById('gacha-phase-label').textContent = '🎊 尾牙一番賞・結果揭曉';
+            document.getElementById('gacha-skip-btn').classList.add('hidden');
+            document.getElementById('phase-archero-game').classList.add('hidden');
+            document.getElementById('phase-kujibikido-cutscene').classList.add('hidden');
+
+            const cardPhase = document.getElementById('phase-prize-card');
+            cardPhase.classList.remove('hidden');
+
+            const isBig = Boolean(ticket.isGrand);
+            playWinSound(isBig);
+
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: isBig ? 140 : 75,
+                    spread: isBig ? 105 : 80,
+                    startVelocity: isBig ? 48 : 36,
+                    origin: { y: 0.58 },
+                    colors: ['#2EB5C0', '#FBBF24', '#EF4444', '#38BDF8', '#F59E0B']
+                });
+                if (isBig) {
+                    setTimeout(() => {
+                        confetti({ particleCount: 85, angle: 60, spread: 65, origin: { x: 0.08, y: 0.65 } });
+                        confetti({ particleCount: 85, angle: 120, spread: 65, origin: { x: 0.92, y: 0.65 } });
+                    }, 260);
+                }
+            }
         }
 
         window.finishTearAndViewTicket = function() {
-            const ticketBox = document.getElementById('interactive-ticket-box');
-            const revealContent = document.getElementById('tear-reveal-content');
-            if (ticketBox) {
-                ticketBox.className = 'relative w-full h-56 rounded-2xl overflow-hidden shadow-xl border-2 border-[#2EB5C0] bg-slate-50 select-none touch-none transition-all duration-300';
-            }
-            if (revealContent) {
-                revealContent.classList.remove('animate-reveal');
-            }
+            stopAllGachaLoops();
+            archeroGameState = null;
             closeModal('player-tear-modal');
             switchPlayerTab('myprizes');
         };
@@ -2130,6 +3189,156 @@
                     osc.start(start);
                     osc.stop(start + dur);
                 });
+            } catch (e) {}
+        }
+
+        // 弓箭傳說 & 抽籤堂弓道專屬合成音效
+        function playArrowShootSound() {
+            if (!window.kujiState.soundEnabled) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(920, now);
+                osc.frequency.exponentialRampToValueAtTime(280, now + 0.075);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.075);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.075);
+            } catch (e) {}
+        }
+
+        function playBossHitSound(isCrit = false) {
+            if (!window.kujiState.soundEnabled) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = isCrit ? 'sawtooth' : 'square';
+                osc.frequency.setValueAtTime(isCrit ? 520 : 320, now);
+                osc.frequency.exponentialRampToValueAtTime(120, now + 0.08);
+                gain.gain.setValueAtTime(isCrit ? 0.16 : 0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.08);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            } catch (e) {}
+        }
+
+        function playBossDefeatSound() {
+            if (!window.kujiState.soundEnabled) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    const t = now + idx * 0.06;
+                    osc.frequency.setValueAtTime(f, t);
+                    gain.gain.setValueAtTime(0.18, t);
+                    gain.gain.exponentialRampToValueAtTime(0.005, t + 0.22);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.22);
+                });
+            } catch (e) {}
+        }
+
+        function playBowChargeSound(isGrand = false) {
+            if (!window.kujiState.soundEnabled) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(240, now);
+                osc.frequency.exponentialRampToValueAtTime(isGrand ? 1180 : 780, now + 1.25);
+                gain.gain.setValueAtTime(0.02, now);
+                gain.gain.linearRampToValueAtTime(0.2, now + 1.0);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 1.3);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 1.3);
+            } catch (e) {}
+        }
+
+        function playArrowWhooshSound() {
+            if (!window.kujiState.soundEnabled) return;
+            try {
+                initAudio();
+                const dur = 0.28;
+                const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+                const d = buf.getChannelData(0);
+                for (let i = 0; i < d.length; i++) {
+                    d[i] = (Math.random() * 2 - 1) * Math.sin((i / d.length) * Math.PI);
+                }
+                const src = audioCtx.createBufferSource();
+                src.buffer = buf;
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(900, audioCtx.currentTime);
+                filter.frequency.exponentialRampToValueAtTime(2800, audioCtx.currentTime + dur);
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.45, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur);
+                src.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+                src.start();
+            } catch (e) {}
+        }
+
+        function playFanBullseyeSound() {
+            if (!window.kujiState.soundEnabled) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(420, now);
+                osc.frequency.exponentialRampToValueAtTime(95, now + 0.18);
+                gain.gain.setValueAtTime(0.35, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.18);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.18);
+            } catch (e) {}
+        }
+
+        function playThunderBurstSound(isGrand = false) {
+            if (!window.kujiState.soundEnabled) return;
+            try {
+                initAudio();
+                const dur = isGrand ? 0.75 : 0.4;
+                const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
+                const d = buf.getChannelData(0);
+                for (let i = 0; i < d.length; i++) {
+                    d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * (isGrand ? 0.32 : 0.16)));
+                }
+                const src = audioCtx.createBufferSource();
+                src.buffer = buf;
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(isGrand ? 1600 : 2400, audioCtx.currentTime);
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(isGrand ? 0.65 : 0.35, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur);
+                src.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+                src.start();
             } catch (e) {}
         }
 
