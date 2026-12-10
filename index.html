@@ -1900,7 +1900,6 @@
                 // 播放音效
                 if (stepIdx !== lastStep) {
                     lastStep = stepIdx;
-                    initAudio();
                     playCountdownBeep(stepIdx === 3);
                 }
 
@@ -1994,10 +1993,14 @@
 
             openModal('player-tear-modal');
             initAudio();
-            const canvas = document.getElementById('archero-canvas');
-            runCountdownAnimation(canvas, () => {
-                stopAllGachaLoops();
-                initArcheroMiniGame(ticket);
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    const canvas = document.getElementById('archero-canvas');
+                    runCountdownAnimation(canvas, () => {
+                        stopAllGachaLoops();
+                        initArcheroMiniGame(ticket);
+                    });
+                });
             });
         }
 
@@ -2349,20 +2352,43 @@
             ctx.clearRect(0, 0, W, H);
             ensureArenaStars(W, H);
 
-            // 1. 深色漸層地牢背景 + 霓虹格線
-            const bg = ctx.createRadialGradient(W/2, H*0.4, 30, W/2, H/2, Math.max(W,H)*0.75);
-            bg.addColorStop(0, '#1A1A2E');
-            bg.addColorStop(0.6, '#0F0F23');
-            bg.addColorStop(1, '#050510');
+            // 1. 深色漸層地牢背景 + 地板磚紋
+            const bg = ctx.createRadialGradient(W/2, H*0.35, 30, W/2, H/2, Math.max(W,H)*0.75);
+            bg.addColorStop(0, '#1E293B');
+            bg.addColorStop(0.5, '#0F172A');
+            bg.addColorStop(1, '#020617');
             ctx.fillStyle = bg;
             ctx.fillRect(0, 0, W, H);
 
-            // 霓虹格線
-            ctx.strokeStyle = 'rgba(46,181,192,0.07)';
+            // 地板透視格線
+            ctx.strokeStyle = 'rgba(46,181,192,0.06)';
             ctx.lineWidth = 1;
             const gridSize = 40;
             for (let x = 0; x < W; x += gridSize) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
             for (let y = 0; y < H; y += gridSize) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+            // 四角落火把
+            const torchPositions = [[28, 48], [W - 28, 48], [28, H - 48], [W - 28, H - 48]];
+            torchPositions.forEach(([tx, ty]) => {
+                const flicker = 0.7 + 0.3 * Math.sin(_arenaFrame * 0.12 + tx);
+                // 火把座
+                ctx.fillStyle = '#78350F';
+                ctx.fillRect(tx - 3, ty, 6, 16);
+                // 火焰光暈
+                const fg = ctx.createRadialGradient(tx, ty - 4, 1, tx, ty - 4, 18 * flicker);
+                fg.addColorStop(0, 'rgba(251,191,36,0.6)');
+                fg.addColorStop(0.5, 'rgba(239,68,68,0.2)');
+                fg.addColorStop(1, 'rgba(239,68,68,0)');
+                ctx.fillStyle = fg;
+                ctx.beginPath();
+                ctx.arc(tx, ty - 4, 18 * flicker, 0, Math.PI * 2);
+                ctx.fill();
+                // 火焰核心
+                ctx.fillStyle = `rgba(254,240,138,${flicker})`;
+                ctx.beginPath();
+                ctx.ellipse(tx, ty - 6, 4, 8 * flicker, 0, 0, Math.PI * 2);
+                ctx.fill();
+            });
 
             // 星光粒子
             arenaStars.forEach(s => {
@@ -2382,20 +2408,26 @@
             ctx.strokeRect(6, 6, W - 12, H - 12);
             ctx.restore();
 
-            // 頂部傳送門
+            // 頂部拱門
             ctx.save();
             ctx.shadowColor = st.cleared ? '#FDE047' : '#6366F1';
-            ctx.shadowBlur = st.cleared ? 25 : 12;
-            ctx.fillStyle = st.cleared ? '#FDE047' : '#1E1B4B';
-            ctx.beginPath();
-            ctx.arc(W / 2, 10, 28, 0, Math.PI);
-            ctx.fill();
+            ctx.shadowBlur = st.cleared ? 25 : 10;
             ctx.strokeStyle = st.cleared ? '#FBBF24' : '#818CF8';
-            ctx.lineWidth = 2.5;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(W / 2, 18, 30, Math.PI, 0);
             ctx.stroke();
+            // 拱門內發光
+            const portalGrad = ctx.createRadialGradient(W / 2, 18, 2, W / 2, 18, 28);
+            portalGrad.addColorStop(0, st.cleared ? 'rgba(253,224,71,0.5)' : 'rgba(99,102,241,0.3)');
+            portalGrad.addColorStop(1, 'transparent');
+            ctx.fillStyle = portalGrad;
+            ctx.beginPath();
+            ctx.arc(W / 2, 18, 28, Math.PI, 0);
+            ctx.fill();
             ctx.restore();
 
-            // 2. Boss — 大號 Emoji + 光暈
+            // 2. Boss — 寶箱怪繪製
             if (!st.cleared) {
                 ctx.save();
                 ctx.translate(boss.x, boss.y);
@@ -2404,37 +2436,98 @@
                 // 底部陰影
                 ctx.fillStyle = 'rgba(220,38,38,0.2)';
                 ctx.beginPath();
-                ctx.ellipse(0, 32, 32, 10, 0, 0, Math.PI * 2);
+                ctx.ellipse(0, 32, 36, 10, 0, 0, Math.PI * 2);
                 ctx.fill();
 
                 // 脈衝光暈
-                const bossAura = 38 + Math.sin(_arenaFrame * 0.08) * 6;
+                const bossAura = 40 + Math.sin(_arenaFrame * 0.08) * 6;
                 ctx.save();
                 ctx.shadowColor = boss.hitFlash > 0 ? '#FFFFFF' : '#EF4444';
-                ctx.shadowBlur = boss.hitFlash > 0 ? 40 : 20;
+                ctx.shadowBlur = boss.hitFlash > 0 ? 40 : 18;
                 ctx.fillStyle = boss.hitFlash > 0
-                    ? 'rgba(255,255,255,0.4)'
-                    : `rgba(239,68,68,${0.15 + Math.sin(_arenaFrame * 0.08) * 0.1})`;
+                    ? 'rgba(255,255,255,0.35)'
+                    : `rgba(239,68,68,${0.12 + Math.sin(_arenaFrame * 0.08) * 0.08})`;
                 ctx.beginPath();
                 ctx.arc(0, 0, bossAura, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.restore();
 
-                // Emoji Boss
-                const bossEmoji = boss.hp < boss.maxHp * 0.3 ? '💀' : '👾';
-                ctx.font = '48px serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(bossEmoji, 0, 2);
+                const lowHp = boss.hp < boss.maxHp * 0.3;
+                // 寶箱本體
+                const bw = 44, bh = 32;
+                // 箱蓋（開合晃動）
+                const lidAngle = lowHp ? Math.sin(_arenaFrame * 0.15) * 0.25 : Math.sin(_arenaFrame * 0.06) * 0.08;
+                ctx.save();
+                ctx.translate(0, -bh / 2);
+                ctx.rotate(lidAngle);
+                // 蓋頂弧面
+                ctx.fillStyle = lowHp ? '#B91C1C' : '#92400E';
+                ctx.beginPath();
+                ctx.moveTo(-bw / 2, 0);
+                ctx.quadraticCurveTo(0, -22, bw / 2, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = '#FDE047';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.restore();
+
+                // 箱身
+                ctx.fillStyle = lowHp ? '#DC2626' : '#78350F';
+                ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
+                ctx.strokeStyle = '#FDE047';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+                // 金色鎖扣
+                ctx.fillStyle = '#FDE047';
+                ctx.fillRect(-6, -bh / 2 - 2, 12, 8);
+                ctx.fillStyle = '#B45309';
+                ctx.beginPath();
+                ctx.arc(0, -bh / 2 + 2, 3, 0, Math.PI * 2);
+                ctx.fill();
+                // 怒目（紅眼睛）
+                const eyeY = -4;
+                [-12, 12].forEach(ex => {
+                    ctx.fillStyle = lowHp ? '#FEF08A' : '#EF4444';
+                    ctx.shadowColor = lowHp ? '#FEF08A' : '#EF4444';
+                    ctx.shadowBlur = 8;
+                    ctx.beginPath();
+                    ctx.arc(ex, eyeY, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                    ctx.fillStyle = '#0F172A';
+                    ctx.beginPath();
+                    ctx.arc(ex, eyeY, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                // 鋸齒大嘴
+                ctx.fillStyle = '#0F172A';
+                ctx.beginPath();
+                ctx.moveTo(-16, 8);
+                for (let tx = -16; tx <= 16; tx += 8) {
+                    ctx.lineTo(tx + 4, 16);
+                    ctx.lineTo(tx + 8, 8);
+                }
+                ctx.closePath();
+                ctx.fill();
+
                 ctx.restore();
             }
 
-            // 3. 金幣 Emoji
+            // 3. 金幣
             st.coins.forEach(c => {
-                ctx.font = '16px serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText('🪙', c.x, c.y);
+                ctx.save();
+                ctx.shadowColor = '#FDE047';
+                ctx.shadowBlur = 6;
+                ctx.fillStyle = '#FBBF24';
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#FEF08A';
+                ctx.beginPath();
+                ctx.arc(c.x - 1, c.y - 1, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
             });
 
             // 4. 敵方彈幕 — 粉紅光暈球
@@ -2525,11 +2618,39 @@
                 ctx.restore();
             }
 
-            // Emoji 英雄
-            ctx.font = '32px serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('🏹', 0, 0);
+            // 弓箭手角色
+            // 身體
+            ctx.fillStyle = '#38BDF8';
+            ctx.beginPath();
+            ctx.arc(0, 2, 12, 0, Math.PI * 2);
+            ctx.fill();
+            // 頭
+            ctx.fillStyle = '#FDE68A';
+            ctx.beginPath();
+            ctx.arc(0, -14, 9, 0, Math.PI * 2);
+            ctx.fill();
+            // 眼睛
+            ctx.fillStyle = '#0F172A';
+            ctx.beginPath();
+            ctx.arc(-3, -15, 1.8, 0, Math.PI * 2);
+            ctx.arc(3, -15, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+            // 弓
+            ctx.save();
+            ctx.rotate(hero.facingAngle + Math.PI / 2);
+            ctx.strokeStyle = '#92400E';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(14, 0, 12, -Math.PI * 0.65, Math.PI * 0.65);
+            ctx.stroke();
+            // 弓弦
+            ctx.strokeStyle = '#E2E8F0';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(14 + 12 * Math.cos(-Math.PI * 0.65), 12 * Math.sin(-Math.PI * 0.65));
+            ctx.lineTo(14 + 12 * Math.cos(Math.PI * 0.65), 12 * Math.sin(Math.PI * 0.65));
+            ctx.stroke();
+            ctx.restore();
             ctx.restore();
 
             // 7. 粒子 — 更大更亮
@@ -2616,11 +2737,8 @@
             const video = document.getElementById('cutscene-video');
             video.src = 'videoplayback (1) (online-video-cutter.com).mp4';
             video.currentTime = 0;
-            video.muted = !window.kujiState.soundEnabled;
-            video.play().catch(() => {
-                video.muted = true;
-                video.play().catch(() => {});
-            });
+            video.muted = true;
+            video.play().catch(() => {});
 
             video.onended = () => {
                 revealFinalKujibikidoCard(ticket);
@@ -3255,8 +3373,10 @@
          */
         let audioCtx = null;
         function initAudio() {
-            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            if (audioCtx.state === 'suspended') audioCtx.resume();
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            } catch (e) {}
         }
 
         window.toggleSound = function() {
