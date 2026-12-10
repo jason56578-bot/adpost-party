@@ -758,7 +758,7 @@
     <!-- 彈窗 A：全新《弓箭傳說 Archero》互動小遊戲 ＋ 「抽籤堂」和風弓道落雷開獎動畫 -->
     <!-- ========================================================================= -->
     <div id="player-tear-modal" class="fixed inset-0 bg-slate-950/92 backdrop-blur-md z-50 hidden items-center justify-center p-2.5 sm:p-4 select-none">
-        <div id="gacha-stage-wrapper" class="max-w-md w-full rounded-3xl overflow-hidden shadow-[0_20px_70px_rgba(0,0,0,0.75)] border-2 border-teal-400/40 bg-slate-900 relative flex flex-col">
+        <div id="gacha-stage-wrapper" class="max-w-lg w-full rounded-3xl overflow-hidden shadow-[0_20px_70px_rgba(0,0,0,0.75)] border-2 border-teal-400/40 bg-slate-900 relative flex flex-col">
 
             <!-- 頂部狀態列：籤號徽章 + 經典抽籤堂風格 SKIP 膠囊按鈕 -->
             <div class="px-4 py-2.5 bg-slate-900/95 border-b border-slate-800 flex items-center justify-between z-30">
@@ -777,7 +777,7 @@
             </div>
 
             <!-- 階段 1：《弓箭傳說 (Archero)》互動射擊競技場 -->
-            <div id="phase-archero-game" class="relative w-full aspect-[3/4] max-h-[72vh] bg-slate-800 overflow-hidden touch-none">
+            <div id="phase-archero-game" class="relative w-full aspect-[3/5] max-h-[82vh] bg-slate-800 overflow-hidden touch-none">
                 <canvas id="archero-canvas" class="w-full h-full block"></canvas>
 
                 <!-- 頂部 Boss 血條與技能 Buff 標籤 -->
@@ -794,18 +794,15 @@
                 </div>
 
                 <!-- 底部操作教學浮層 -->
-                <div id="archero-tutorial-hint" class="absolute bottom-3 left-3 right-3 pointer-events-none flex items-center justify-between bg-slate-950/75 backdrop-blur-sm border border-white/15 rounded-2xl px-3.5 py-2 text-white">
-                    <div class="text-xs font-bold leading-snug">
+                <div id="archero-tutorial-hint" class="absolute bottom-3 left-3 right-3 pointer-events-none flex items-center justify-center bg-slate-950/75 backdrop-blur-sm border border-white/15 rounded-2xl px-3.5 py-2 text-white">
+                    <div class="text-xs font-bold leading-snug text-center">
                         <span class="text-teal-300 font-black">按住滑動</span> 走位閃避 • <span class="text-amber-300 font-black">放開停下</span> 自動連射破箱！
                     </div>
-                    <button onclick="startCutsceneFromGame()" class="pointer-events-auto px-2.5 py-1 rounded-xl bg-white/15 hover:bg-white/25 text-[11px] font-extrabold text-amber-200 flex-shrink-0 ml-2">
-                        直接開獎 →
-                    </button>
                 </div>
             </div>
 
             <!-- 階段 2：影片開獎動畫 -->
-            <div id="phase-kujibikido-cutscene" class="hidden relative w-full aspect-[3/4] max-h-[72vh] bg-black overflow-hidden flex items-center justify-center">
+            <div id="phase-kujibikido-cutscene" class="hidden relative w-full aspect-[3/5] max-h-[82vh] bg-black overflow-hidden flex items-center justify-center">
                 <video id="cutscene-video" class="w-full h-full object-contain" playsinline preload="auto" muted></video>
             </div>
 
@@ -1986,7 +1983,7 @@
             prepareTicketModalUI(ticket);
 
             document.getElementById('gacha-phase-label').textContent = '🏹 弓箭傳說：尾牙試煉';
-            document.getElementById('gacha-skip-btn').classList.remove('hidden');
+            document.getElementById('gacha-skip-btn').classList.add('hidden');
             document.getElementById('phase-archero-game').classList.remove('hidden');
             document.getElementById('phase-kujibikido-cutscene').classList.add('hidden');
             document.getElementById('phase-prize-card').classList.add('hidden');
