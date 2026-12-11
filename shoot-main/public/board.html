@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>尾牙打魔王 排行榜</title>
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #101713;
+    color: #fff;
+    font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  }
+  body {
+    display: flex;
+    box-sizing: border-box;
+    padding: 4vh 4vw;
+    gap: 4vw;
+  }
+  .side {
+    flex: 0 0 30vw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .side h1 { margin: 0 0 1vh; font-size: 4.2vw; color: #ffd94a; }
+  .side p { margin: 0.6vh 0; font-size: 1.7vw; color: #cfd6d1; }
+  #qr {
+    width: 22vw;
+    height: 22vw;
+    margin: 3vh 0 2vh;
+    background: #fff;
+    border-radius: 1vw;
+    image-rendering: pixelated;
+  }
+  #url { font-size: 1.5vw; color: #9aa59e; word-break: break-all; }
+  #count { font-size: 1.8vw; color: #ffd94a; margin-top: 2vh; }
+
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .main h2 { margin: 0 0 2vh; font-size: 3.4vw; }
+  #list { flex: 1; display: flex; flex-direction: column; gap: 1vh; }
+  .row {
+    flex: 1;
+    max-height: 9vh;
+    display: flex;
+    align-items: center;
+    gap: 1.5vw;
+    padding: 0 2vw;
+    font-size: 3vw;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 0.8vw;
+  }
+  .row.top1 { background: rgba(255, 217, 74, 0.28); }
+  .row.top2 { background: rgba(200, 210, 220, 0.20); }
+  .row.top3 { background: rgba(205, 127, 50, 0.24); }
+  .row.fresh { animation: flash 2.4s ease-out; }
+  @keyframes flash {
+    0% { background: #4be36b; transform: scale(1.03); }
+    100% { transform: scale(1); }
+  }
+  .rank { width: 4.5vw; text-align: right; font-weight: bold; color: #ffd94a; }
+  .who { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .time { font-weight: bold; font-variant-numeric: tabular-nums; }
+  #empty { font-size: 2.6vw; color: #9aa59e; margin-top: 10vh; text-align: center; }
+  #status { position: fixed; right: 1vw; bottom: 1vh; font-size: 1.1vw; color: #ff8a8a; }
+
+  @media (orientation: portrait) {
+    body { flex-direction: column; }
+    .side { flex: 0 0 auto; }
+    #qr { width: 40vw; height: 40vw; }
+    .side h1 { font-size: 8vw; }
+    .side p, #url, #count { font-size: 3.4vw; }
+    .main h2 { font-size: 6vw; }
+    .row { font-size: 5vw; }
+    .rank { width: 8vw; }
+  }
+</style>
+</head>
+<body>
+<div class="side">
+  <h1>尾牙打魔王</h1>
+  <p>掃 QR code，用手機挑戰</p>
+  <canvas id="qr"></canvas>
+  <div id="url"></div>
+  <div id="count"></div>
+</div>
+<div class="main">
+  <h2>🏆 最速通關排行榜</h2>
+  <div id="list"></div>
+  <div id="empty" hidden>還沒有人過關，搶頭香！</div>
+</div>
+<div id="status"></div>
+
+<script src="vendor/qrcode.js"></script>
+<script>
+// 網址後面可以加參數：
+//   ?url=https://...   QR code 指向的遊戲網址（預設是這個網站的首頁）
+//   ?n=10              顯示前幾名（預設 10）
+const params = new URLSearchParams(location.search);
+const SHOW_N = Math.max(1, Math.min(50, Number(params.get('n')) || 10));
+const gameUrl = params.get('url') || new URL('./', location.href).href;
+
+function fmtTime(ms) { return (ms / 1000).toFixed(2) + ' 秒'; }
+
+// ----- QR code -----
+(function drawQr() {
+  const qr = qrcode(0, 'M');
+  qr.addData(gameUrl);
+  qr.make();
+  const n = qr.getModuleCount();
+  const margin = 3;
+  const cell = 8;
+  const c = document.getElementById('qr');
+  c.width = c.height = (n + margin * 2) * cell;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#000';
+  for (let r = 0; r < n; r++) {
+    for (let col = 0; col < n; col++) {
+      if (qr.isDark(r, col)) g.fillRect((col + margin) * cell, (r + margin) * cell, cell, cell);
+    }
+  }
+  document.getElementById('url').textContent = gameUrl;
+})();
+
+// ----- 排行榜（每 2 秒更新一次）-----
+let known = null;            // 上一次看到的成績，用來標出新進榜的人
+
+function render(data) {
+  const list = document.getElementById('list');
+  const rows = data.top.slice(0, SHOW_N);
+  const seen = new Set();
+  list.textContent = '';
+  for (const r of rows) {
+    const key = r.name + '|' + r.time;
+    seen.add(key);
+    const row = document.createElement('div');
+    row.className = 'row' + (r.rank <= 3 ? ' top' + r.rank : '') + (known && !known.has(key) ? ' fresh' : '');
+    const rank = document.createElement('span');
+    rank.className = 'rank';
+    rank.textContent = r.rank;
+    const who = document.createElement('span');
+    who.className = 'who';
+    who.textContent = r.name;
+    const time = document.createElement('span');
+    time.className = 'time';
+    time.textContent = fmtTime(r.time);
+    row.appendChild(rank);
+    row.appendChild(who);
+    row.appendChild(time);
+    list.appendChild(row);
+  }
+  known = seen;
+  document.getElementById('empty').hidden = rows.length > 0;
+  document.getElementById('count').textContent = '已有 ' + data.total + ' 人過關';
+}
+
+let lastJson = '';
+async function refresh() {
+  const status = document.getElementById('status');
+  try {
+    const res = await fetch('api/scores', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    status.textContent = '';
+    if (text !== lastJson) {
+      lastJson = text;
+      render(JSON.parse(text));
+    }
+  } catch (err) {
+    status.textContent = '排行榜連線中斷，重試中…';
+  }
+  setTimeout(refresh, 2000);
+}
+refresh();
+</script>
+</body>
+</html>

@@ -692,7 +692,7 @@
                 <span class="text-slate-600 font-medium">
                     剩餘可抽次數：<strong id="player-quota-left" class="text-base text-[#1CA3B0] font-black">1</strong> 次
                 </span>
-                <span class="text-[#2EB5C0] font-bold">🏹 弓箭傳說試煉開獎</span>
+                <span class="text-[#2EB5C0] font-bold">👔 打倒魔王才能開獎</span>
             </div>
 
             <!-- 頂部膠囊分段分頁切換器 -->
@@ -755,7 +755,7 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- 彈窗 A：全新《弓箭傳說 Archero》互動小遊戲 ＋ 「抽籤堂」和風弓道落雷開獎動畫 -->
+    <!-- 彈窗 A：「尾牙打魔王」互動小遊戲 ＋ 「抽籤堂」和風弓道落雷開獎動畫 -->
     <!-- ========================================================================= -->
     <div id="player-tear-modal" class="fixed inset-0 bg-slate-950/92 backdrop-blur-md z-50 hidden items-center justify-center p-2.5 sm:p-4 select-none">
         <div id="gacha-stage-wrapper" class="max-w-lg w-full rounded-3xl overflow-hidden shadow-[0_20px_70px_rgba(0,0,0,0.75)] border-2 border-teal-400/40 bg-slate-900 relative flex flex-col">
@@ -767,7 +767,7 @@
                         NO. 01
                     </span>
                     <span id="gacha-phase-label" class="text-xs font-extrabold text-white/90 tracking-wide">
-                        🏹 弓箭傳說：尾牙試煉
+                        👔 尾牙打魔王
                     </span>
                 </div>
                 <button id="gacha-skip-btn" onclick="skipToFinalPrizeCard()" class="kujibikido-skip-btn px-3.5 py-1 rounded-full text-xs flex items-center gap-1">
@@ -776,29 +776,9 @@
                 </button>
             </div>
 
-            <!-- 階段 1：《弓箭傳說 (Archero)》互動射擊競技場 -->
-            <div id="phase-archero-game" class="relative w-full aspect-[3/5] max-h-[82vh] bg-slate-800 overflow-hidden touch-none">
-                <canvas id="archero-canvas" class="w-full h-full block"></canvas>
-
-                <!-- 頂部 Boss 血條與技能 Buff 標籤 -->
-                <div class="absolute top-3 left-4 right-4 pointer-events-none flex flex-col items-center">
-                    <div class="flex items-center justify-between w-full text-[11px] font-black text-amber-300 mb-1 drop-shadow">
-                        <span>👾 尾牙幸運扇靶寶箱怪</span>
-                        <span id="archero-skill-tag" class="px-2 py-0.5 rounded-full bg-emerald-500/30 border border-emerald-300/60 text-emerald-200 text-[10px]">
-                            ⚡ 正向雙箭＋斜向箭 覺醒
-                        </span>
-                    </div>
-                    <div class="w-full h-3 bg-slate-950/85 rounded-full p-0.5 border border-amber-400/50 shadow-inner">
-                        <div id="archero-boss-hp-bar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-yellow-300 rounded-full transition-all duration-150" style="width: 100%;"></div>
-                    </div>
-                </div>
-
-                <!-- 底部操作教學浮層 -->
-                <div id="archero-tutorial-hint" class="absolute bottom-3 left-3 right-3 pointer-events-none flex items-center justify-center bg-slate-950/75 backdrop-blur-sm border border-white/15 rounded-2xl px-3.5 py-2 text-white">
-                    <div class="text-xs font-bold leading-snug text-center">
-                        <span class="text-teal-300 font-black">按住滑動</span> 走位閃避 • <span class="text-amber-300 font-black">放開停下</span> 自動連射破箱！
-                    </div>
-                </div>
+            <!-- 階段 1：「尾牙打魔王」小遊戲（shoot-main/public/index.html，以 iframe 嵌入） -->
+            <div id="phase-boss-game" class="relative w-full aspect-[9/16] max-h-[82vh] bg-[#111] overflow-hidden">
+                <iframe id="boss-game-frame" title="尾牙打魔王" class="w-full h-full block border-0"></iframe>
             </div>
 
             <!-- 階段 2：影片開獎動畫 -->
@@ -1758,14 +1738,12 @@
         /**
          * =========================================================================
          * 全新雙階段互動開獎引擎：
-         * Phase 1: 《弓箭傳說 (Archero)》走位連射破箱小遊戲
+         * Phase 1: 「尾牙打魔王」小遊戲（iframe 嵌入 shoot-main）
          * Phase 2: 日本「抽籤堂 (Kujibikido)」和風弓道射扇 ＋ 大獎落雷閃電揭曉動畫
          * Phase 3: 市松紋和風賞品揭曉卡
          * =========================================================================
          */
-        let archeroRAF = null;
         let cutsceneRAF = null;
-        let archeroGameState = null;
 
         // 從「我的中獎券」隨時重播開獎動畫
         window.replayTicketAnimationByNo = function(ticketNo) {
@@ -1819,10 +1797,7 @@
         }
 
         function stopAllGachaLoops() {
-            if (archeroRAF) {
-                cancelAnimationFrame(archeroRAF);
-                archeroRAF = null;
-            }
+            unloadBossGame();
             if (cutsceneRAF) {
                 cancelAnimationFrame(cutsceneRAF);
                 cutsceneRAF = null;
@@ -1831,180 +1806,44 @@
             if (video) { video.pause(); video.onended = null; }
         }
 
-        // 倒數音效
-        function playCountdownBeep(isGo = false) {
-            if (!window.kujiState.soundEnabled) return;
-            try {
-                initAudio();
-                const now = audioCtx.currentTime;
-                if (isGo) {
-                    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-                        const osc = audioCtx.createOscillator();
-                        const gain = audioCtx.createGain();
-                        osc.type = 'triangle';
-                        const t = now + i * 0.07;
-                        osc.frequency.setValueAtTime(f, t);
-                        gain.gain.setValueAtTime(0.25, t);
-                        gain.gain.exponentialRampToValueAtTime(0.005, t + 0.25);
-                        osc.connect(gain); gain.connect(audioCtx.destination);
-                        osc.start(t); osc.stop(t + 0.25);
-                    });
-                } else {
-                    const osc = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
-                    osc.type = 'sine';
-                    osc.frequency.setValueAtTime(880, now);
-                    gain.gain.setValueAtTime(0.2, now);
-                    gain.gain.exponentialRampToValueAtTime(0.005, now + 0.15);
-                    osc.connect(gain); gain.connect(audioCtx.destination);
-                    osc.start(now); osc.stop(now + 0.15);
-                }
-            } catch(e) {}
+        const BOSS_GAME_URL = 'shoot-main/public/index.html';
+
+        function unloadBossGame() {
+            const frame = document.getElementById('boss-game-frame');
+            if (frame && frame.dataset.running) {
+                delete frame.dataset.running;
+                frame.src = 'about:blank';
+            }
         }
 
-        // 3-2-1-GO 倒數動畫
-        function runCountdownAnimation(canvas, callback) {
-            const rect = canvas.parentElement.getBoundingClientRect();
-            const W = Math.max(300, Math.floor(rect.width || 340));
-            const H = Math.max(380, Math.floor(rect.height || 440));
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            canvas.width = W * dpr;
-            canvas.height = H * dpr;
-            const ctx = canvas.getContext('2d');
-            ctx.scale(dpr, dpr);
-
-            const steps = ['3', '2', '1', 'GO!'];
-            const stepDuration = 820;
-            const startTime = performance.now();
-            let lastStep = -1;
-
-            // 背景粒子
-            const bgParticles = [];
-            for (let i = 0; i < 40; i++) {
-                bgParticles.push({
-                    x: Math.random() * W, y: Math.random() * H,
-                    r: 1 + Math.random() * 2.5,
-                    speed: 0.3 + Math.random() * 0.8,
-                    alpha: 0.3 + Math.random() * 0.5
-                });
-            }
-
-            function drawFrame(now) {
-                const elapsed = now - startTime;
-                const stepIdx = Math.min(Math.floor(elapsed / stepDuration), steps.length - 1);
-                const stepProgress = (elapsed - stepIdx * stepDuration) / stepDuration;
-
-                // 播放音效
-                if (stepIdx !== lastStep) {
-                    lastStep = stepIdx;
-                    playCountdownBeep(stepIdx === 3);
-                }
-
-                // 結束
-                if (elapsed >= stepDuration * steps.length) {
-                    callback();
-                    return;
-                }
-
-                // 深色背景
-                const bg = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, Math.max(W,H)*0.7);
-                bg.addColorStop(0, '#1A1A2E');
-                bg.addColorStop(1, '#0F0F1A');
-                ctx.fillStyle = bg;
-                ctx.fillRect(0, 0, W, H);
-
-                // 浮動粒子
-                bgParticles.forEach(p => {
-                    p.y -= p.speed;
-                    if (p.y < -5) { p.y = H + 5; p.x = Math.random() * W; }
-                    ctx.fillStyle = `rgba(46, 181, 192, ${p.alpha})`;
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                    ctx.fill();
-                });
-
-                // 脈衝光環
-                const pulseR = 60 + stepProgress * 180;
-                const pulseAlpha = Math.max(0, 0.3 - stepProgress * 0.3);
-                ctx.strokeStyle = stepIdx === 3 ? `rgba(251,191,36,${pulseAlpha})` : `rgba(46,181,192,${pulseAlpha})`;
-                ctx.lineWidth = 4;
-                ctx.beginPath();
-                ctx.arc(W/2, H/2, pulseR, 0, Math.PI * 2);
-                ctx.stroke();
-
-                // 數字/GO 彈跳縮放
-                const bounce = stepProgress < 0.3
-                    ? 0.5 + (stepProgress / 0.3) * 0.7
-                    : stepProgress < 0.5
-                        ? 1.2 - (stepProgress - 0.3) / 0.2 * 0.2
-                        : 1.0;
-                const alpha = stepProgress > 0.75 ? Math.max(0, 1 - (stepProgress - 0.75) / 0.25) : 1;
-
-                ctx.save();
-                ctx.translate(W/2, H/2);
-                ctx.scale(bounce, bounce);
-                ctx.globalAlpha = alpha;
-
-                // 文字光暈
-                const isGo = stepIdx === 3;
-                ctx.shadowColor = isGo ? '#FBBF24' : '#2EB5C0';
-                ctx.shadowBlur = isGo ? 50 : 35;
-                ctx.font = `900 ${isGo ? 72 : 96}px "Plus Jakarta Sans", "Noto Sans TC", sans-serif`;
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillStyle = isGo ? '#FDE047' : '#FFFFFF';
-                ctx.fillText(steps[stepIdx], 0, 0);
-
-                // 二重光暈
-                ctx.shadowBlur = isGo ? 80 : 50;
-                ctx.fillText(steps[stepIdx], 0, 0);
-
-                ctx.restore();
-                ctx.globalAlpha = 1;
-                ctx.shadowBlur = 0;
-
-                // 底部提示文字
-                if (stepIdx < 3) {
-                    ctx.font = '700 14px "Noto Sans TC", sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.fillStyle = 'rgba(255,255,255,0.5)';
-                    ctx.fillText('準備迎戰尾牙幸運寶箱怪...', W/2, H * 0.75);
-                }
-
-                archeroRAF = requestAnimationFrame(drawFrame);
-            }
-            archeroRAF = requestAnimationFrame(drawFrame);
-        }
-
-        // 搶籤成功後開啟「弓箭傳說」試煉視窗
+        // 搶籤成功後開啟「尾牙打魔王」小遊戲，過關才會開獎
         function openInteractiveTearModal(ticket) {
             stopAllGachaLoops();
             window.kujiState.pendingTearTicket = { ticket };
             prepareTicketModalUI(ticket);
 
-            document.getElementById('gacha-phase-label').textContent = '🏹 弓箭傳說：尾牙試煉';
+            document.getElementById('gacha-phase-label').textContent = '👔 尾牙打魔王';
             document.getElementById('gacha-skip-btn').classList.add('hidden');
-            document.getElementById('phase-archero-game').classList.remove('hidden');
+            document.getElementById('phase-boss-game').classList.remove('hidden');
             document.getElementById('phase-kujibikido-cutscene').classList.add('hidden');
             document.getElementById('phase-prize-card').classList.add('hidden');
 
             openModal('player-tear-modal');
-            initAudio();
-            requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                    const canvas = document.getElementById('archero-canvas');
-                    runCountdownAnimation(canvas, () => {
-                        stopAllGachaLoops();
-                        initArcheroMiniGame(ticket);
-                    });
-                });
-            });
+
+            const frame = document.getElementById('boss-game-frame');
+            frame.dataset.running = '1';
+            frame.onload = () => frame.focus();
+            frame.src = `${BOSS_GAME_URL}?embed=1&mute=${window.kujiState.soundEnabled ? 0 : 1}`;
         }
 
-        window.startCutsceneFromGame = function() {
-            if (!window.kujiState.pendingTearTicket) return;
-            startKujibikidoCutscene(window.kujiState.pendingTearTicket.ticket);
-        };
+        window.addEventListener('message', (e) => {
+            const frame = document.getElementById('boss-game-frame');
+            if (!frame || e.source !== frame.contentWindow) return;
+            if (!e.data || e.data.type !== 'weiya-boss-win') return;
+            const pending = window.kujiState.pendingTearTicket;
+            if (!pending || !frame.dataset.running) return;
+            startKujibikidoCutscene(pending.ticket);
+        });
 
         window.skipToFinalPrizeCard = function() {
             if (!window.kujiState.pendingTearTicket) return;
@@ -2013,703 +1852,6 @@
             if (video) { video.pause(); video.onended = null; }
             revealFinalKujibikidoCard(window.kujiState.pendingTearTicket.ticket);
         };
-
-        // =========================================================================
-        // Phase 1: 《弓箭傳說 (Archero)》Canvas 2D 迷你地牢射擊引擎
-        // =========================================================================
-        function initArcheroMiniGame(ticket) {
-            stopAllGachaLoops();
-            const canvas = document.getElementById('archero-canvas');
-            if (!canvas) return;
-            const rect = canvas.parentElement.getBoundingClientRect();
-            const W = Math.max(300, Math.floor(rect.width || 340));
-            const H = Math.max(380, Math.floor(rect.height || 440));
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            canvas.width = W * dpr;
-            canvas.height = H * dpr;
-            const ctx = canvas.getContext('2d');
-            ctx.scale(dpr, dpr);
-
-            const hpBar = document.getElementById('archero-boss-hp-bar');
-            if (hpBar) hpBar.style.width = '100%';
-
-            const maxBossHp = 120;
-            archeroGameState = {
-                W, H,
-                cleared: false,
-                clearTimer: 0,
-                hero: {
-                    x: W / 2,
-                    y: H * 0.76,
-                    r: 16,
-                    speed: 3.4,
-                    shootCooldown: 10,
-                    facingAngle: -Math.PI / 2,
-                    shieldFlash: 0
-                },
-                boss: {
-                    x: W / 2,
-                    y: H * 0.23,
-                    r: 30,
-                    vx: 1.55,
-                    hp: maxBossHp,
-                    maxHp: maxBossHp,
-                    hitFlash: 0,
-                    orbTimer: 45
-                },
-                joystick: {
-                    active: false,
-                    startX: 0,
-                    startY: 0,
-                    currX: 0,
-                    currY: 0,
-                    dx: 0,
-                    dy: 0
-                },
-                arrows: [],
-                orbs: [],
-                particles: [],
-                floatingTexts: [],
-                coins: []
-            };
-
-            // 綁定觸控與滑鼠虛擬搖桿事件
-            const getLocalPos = (clientX, clientY) => {
-                const r = canvas.getBoundingClientRect();
-                return {
-                    x: ((clientX - r.left) / r.width) * W,
-                    y: ((clientY - r.top) / r.height) * H
-                };
-            };
-
-            const onPointerDown = (cx, cy) => {
-                if (!archeroGameState || archeroGameState.cleared) return;
-                initAudio();
-                const p = getLocalPos(cx, cy);
-                const js = archeroGameState.joystick;
-                js.active = true;
-                js.startX = p.x;
-                js.startY = p.y;
-                js.currX = p.x;
-                js.currY = p.y;
-                js.dx = 0;
-                js.dy = 0;
-            };
-
-            const onPointerMove = (cx, cy) => {
-                if (!archeroGameState || !archeroGameState.joystick.active) return;
-                const p = getLocalPos(cx, cy);
-                const js = archeroGameState.joystick;
-                const maxR = 42;
-                let vx = p.x - js.startX;
-                let vy = p.y - js.startY;
-                const dist = Math.hypot(vx, vy);
-                if (dist > maxR) {
-                    vx = (vx / dist) * maxR;
-                    vy = (vy / dist) * maxR;
-                }
-                js.currX = js.startX + vx;
-                js.currY = js.startY + vy;
-                js.dx = dist > 4 ? vx / maxR : 0;
-                js.dy = dist > 4 ? vy / maxR : 0;
-            };
-
-            const onPointerUp = () => {
-                if (!archeroGameState) return;
-                archeroGameState.joystick.active = false;
-                archeroGameState.joystick.dx = 0;
-                archeroGameState.joystick.dy = 0;
-            };
-
-            canvas.onmousedown = (e) => onPointerDown(e.clientX, e.clientY);
-            window.onmousemove = (e) => onPointerMove(e.clientX, e.clientY);
-            window.onmouseup = onPointerUp;
-
-            canvas.ontouchstart = (e) => {
-                if (e.touches.length > 0) onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
-            };
-            canvas.ontouchmove = (e) => {
-                if (e.touches.length > 0) onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
-            };
-            canvas.ontouchend = onPointerUp;
-
-            function loopArchero() {
-                if (!archeroGameState) return;
-                updateArcheroState(ticket);
-                drawArcheroArena(ctx, archeroGameState, ticket);
-                if (archeroGameState) {
-                    archeroRAF = requestAnimationFrame(loopArchero);
-                }
-            }
-            archeroRAF = requestAnimationFrame(loopArchero);
-        }
-
-        function updateArcheroState(ticket) {
-            const st = archeroGameState;
-            const { W, H, hero, boss, joystick } = st;
-
-            if (st.cleared) {
-                st.clearTimer++;
-                // 金幣飛向英雄吸收特效
-                st.coins.forEach(c => {
-                    c.x += (hero.x - c.x) * 0.16;
-                    c.y += (hero.y - c.y) * 0.16;
-                });
-                st.particles.forEach(pt => {
-                    pt.x += pt.vx;
-                    pt.y += pt.vy;
-                    pt.life -= 0.03;
-                });
-                st.particles = st.particles.filter(pt => pt.life > 0);
-
-                if (st.clearTimer === 46) {
-                    startKujibikidoCutscene(ticket);
-                    return;
-                }
-                return;
-            }
-
-            // 1. Boss 左右游走與發射彈幕
-            boss.x += boss.vx;
-            if (boss.x < 54 || boss.x > W - 54) boss.vx *= -1;
-            if (boss.hitFlash > 0) boss.hitFlash--;
-
-            boss.orbTimer--;
-            if (boss.orbTimer <= 0) {
-                boss.orbTimer = 58;
-                const baseAngle = Math.atan2(hero.y - boss.y, hero.x - boss.x);
-                [-0.32, 0, 0.32].forEach(offset => {
-                    st.orbs.push({
-                        x: boss.x,
-                        y: boss.y + 18,
-                        vx: Math.cos(baseAngle + offset) * 2.35,
-                        vy: Math.sin(baseAngle + offset) * 2.35,
-                        r: 7
-                    });
-                });
-            }
-
-            // 2. 英雄移動 vs 停下自動瞄準連射 (經典弓箭傳說核心手感！)
-            const isMoving = Math.hypot(joystick.dx, joystick.dy) > 0.08;
-            if (isMoving) {
-                hero.x = Math.max(26, Math.min(W - 26, hero.x + joystick.dx * hero.speed));
-                hero.y = Math.max(H * 0.38, Math.min(H - 36, hero.y + joystick.dy * hero.speed));
-                hero.facingAngle = Math.atan2(joystick.dy, joystick.dx);
-                hero.shootCooldown = 7; // 停下瞬間立刻開火
-            } else {
-                // 靜止時自動鎖定 Boss 並連射「正向雙箭 + 斜向箭」
-                const aim = Math.atan2(boss.y - hero.y, boss.x - hero.x);
-                hero.facingAngle = aim;
-                hero.shootCooldown--;
-                if (hero.shootCooldown <= 0) {
-                    hero.shootCooldown = 17;
-                    playArrowShootSound();
-                    const perpX = Math.cos(aim + Math.PI / 2) * 6;
-                    const perpY = Math.sin(aim + Math.PI / 2) * 6;
-
-                    // 正向雙箭
-                    st.arrows.push({ x: hero.x - perpX, y: hero.y - perpY, vx: Math.cos(aim) * 8.8, vy: Math.sin(aim) * 8.8, angle: aim, dmg: 14 });
-                    st.arrows.push({ x: hero.x + perpX, y: hero.y + perpY, vx: Math.cos(aim) * 8.8, vy: Math.sin(aim) * 8.8, angle: aim, dmg: 14 });
-                    // 斜向輔助箭
-                    [-0.24, 0.24].forEach(spread => {
-                        const a = aim + spread;
-                        st.arrows.push({ x: hero.x, y: hero.y, vx: Math.cos(a) * 8.4, vy: Math.sin(a) * 8.4, angle: a, dmg: 10 });
-                    });
-                }
-            }
-
-            if (hero.shieldFlash > 0) hero.shieldFlash--;
-
-            // 3. 飛箭碰撞更新
-            for (let i = st.arrows.length - 1; i >= 0; i--) {
-                const ar = st.arrows[i];
-                ar.x += ar.vx;
-                ar.y += ar.vy;
-
-                if (ar.x < -20 || ar.x > W + 20 || ar.y < -20 || ar.y > H + 20) {
-                    st.arrows.splice(i, 1);
-                    continue;
-                }
-
-                if (Math.hypot(ar.x - boss.x, ar.y - boss.y) < boss.r + 8) {
-                    const isCrit = Math.random() < 0.35;
-                    const actualDmg = isCrit ? Math.round(ar.dmg * 1.5) : ar.dmg;
-                    boss.hp = Math.max(0, boss.hp - actualDmg);
-                    boss.hitFlash = 6;
-                    playBossHitSound(isCrit);
-
-                    const hpBar = document.getElementById('archero-boss-hp-bar');
-                    if (hpBar) hpBar.style.width = `${Math.round((boss.hp / boss.maxHp) * 100)}%`;
-
-                    // 暴擊飄字
-                    st.floatingTexts.push({
-                        x: boss.x + (Math.random() * 28 - 14),
-                        y: boss.y - 18,
-                        text: isCrit ? `暴擊 -${actualDmg}!` : `-${actualDmg}`,
-                        color: isCrit ? '#FDE047' : '#FFFFFF',
-                        life: 1
-                    });
-
-                    // 命中火花
-                    for (let k = 0; k < 5; k++) {
-                        st.particles.push({
-                            x: ar.x,
-                            y: ar.y,
-                            vx: (Math.random() - 0.5) * 4.5,
-                            vy: (Math.random() - 0.5) * 4.5,
-                            color: isCrit ? '#FBBF24' : '#38BDF8',
-                            life: 1
-                        });
-                    }
-                    st.arrows.splice(i, 1);
-
-                    // Boss 擊破！爆金幣並進入抽籤堂神射手開獎動畫
-                    if (boss.hp <= 0 && !st.cleared) {
-                        st.cleared = true;
-                        st.orbs = [];
-                        playBossDefeatSound();
-                        if (navigator.vibrate) navigator.vibrate([80, 40, 140]);
-                        for (let c = 0; c < 18; c++) {
-                            const ang = (Math.PI * 2 * c) / 18;
-                            st.coins.push({
-                                x: boss.x + Math.cos(ang) * (25 + Math.random() * 35),
-                                y: boss.y + Math.sin(ang) * (25 + Math.random() * 35)
-                            });
-                        }
-                        for (let p = 0; p < 24; p++) {
-                            st.particles.push({
-                                x: boss.x,
-                                y: boss.y,
-                                vx: (Math.random() - 0.5) * 7,
-                                vy: (Math.random() - 0.5) * 7,
-                                color: p % 2 === 0 ? '#FDE047' : '#2EB5C0',
-                                life: 1.2
-                            });
-                        }
-                    }
-                }
-            }
-
-            // 4. 敵方彈幕碰撞（尾牙歡樂無敵護盾，絕不扣籤）
-            for (let i = st.orbs.length - 1; i >= 0; i--) {
-                const ob = st.orbs[i];
-                ob.x += ob.vx;
-                ob.y += ob.vy;
-                if (ob.x < -15 || ob.x > W + 15 || ob.y < -15 || ob.y > H + 15) {
-                    st.orbs.splice(i, 1);
-                    continue;
-                }
-                if (Math.hypot(ob.x - hero.x, ob.y - hero.y) < hero.r + ob.r) {
-                    hero.shieldFlash = 14;
-                    st.floatingTexts.push({
-                        x: hero.x,
-                        y: hero.y - 22,
-                        text: '🛡️ 幸運護盾 MISS!',
-                        color: '#67E8F9',
-                        life: 1
-                    });
-                    st.orbs.splice(i, 1);
-                }
-            }
-
-            // 5. 粒子與飄字更新
-            st.particles.forEach(pt => {
-                pt.x += pt.vx;
-                pt.y += pt.vy;
-                pt.life -= 0.04;
-            });
-            st.particles = st.particles.filter(pt => pt.life > 0);
-
-            st.floatingTexts.forEach(ft => {
-                ft.y -= 0.9;
-                ft.life -= 0.032;
-            });
-            st.floatingTexts = st.floatingTexts.filter(ft => ft.life > 0);
-        }
-
-        // 背景星光粒子（持久，不跟 gameState 一起重置）
-        let arenaStars = null;
-        function ensureArenaStars(W, H) {
-            if (arenaStars && arenaStars.length > 0) return;
-            arenaStars = [];
-            for (let i = 0; i < 55; i++) {
-                arenaStars.push({
-                    x: Math.random() * W, y: Math.random() * H,
-                    r: 0.8 + Math.random() * 1.8,
-                    phase: Math.random() * Math.PI * 2,
-                    speed: 0.5 + Math.random() * 1.5
-                });
-            }
-        }
-
-        let _arenaFrame = 0;
-        function drawArcheroArena(ctx, st) {
-            _arenaFrame++;
-            const { W, H, hero, boss, joystick } = st;
-            ctx.clearRect(0, 0, W, H);
-            ensureArenaStars(W, H);
-
-            // 1. 深色漸層地牢背景 + 地板磚紋
-            const bg = ctx.createRadialGradient(W/2, H*0.35, 30, W/2, H/2, Math.max(W,H)*0.75);
-            bg.addColorStop(0, '#1E293B');
-            bg.addColorStop(0.5, '#0F172A');
-            bg.addColorStop(1, '#020617');
-            ctx.fillStyle = bg;
-            ctx.fillRect(0, 0, W, H);
-
-            // 地板透視格線
-            ctx.strokeStyle = 'rgba(46,181,192,0.06)';
-            ctx.lineWidth = 1;
-            const gridSize = 40;
-            for (let x = 0; x < W; x += gridSize) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-            for (let y = 0; y < H; y += gridSize) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-
-            // 四角落火把
-            const torchPositions = [[28, 48], [W - 28, 48], [28, H - 48], [W - 28, H - 48]];
-            torchPositions.forEach(([tx, ty]) => {
-                const flicker = 0.7 + 0.3 * Math.sin(_arenaFrame * 0.12 + tx);
-                // 火把座
-                ctx.fillStyle = '#78350F';
-                ctx.fillRect(tx - 3, ty, 6, 16);
-                // 火焰光暈
-                const fg = ctx.createRadialGradient(tx, ty - 4, 1, tx, ty - 4, 18 * flicker);
-                fg.addColorStop(0, 'rgba(251,191,36,0.6)');
-                fg.addColorStop(0.5, 'rgba(239,68,68,0.2)');
-                fg.addColorStop(1, 'rgba(239,68,68,0)');
-                ctx.fillStyle = fg;
-                ctx.beginPath();
-                ctx.arc(tx, ty - 4, 18 * flicker, 0, Math.PI * 2);
-                ctx.fill();
-                // 火焰核心
-                ctx.fillStyle = `rgba(254,240,138,${flicker})`;
-                ctx.beginPath();
-                ctx.ellipse(tx, ty - 6, 4, 8 * flicker, 0, 0, Math.PI * 2);
-                ctx.fill();
-            });
-
-            // 星光粒子
-            arenaStars.forEach(s => {
-                const flicker = 0.3 + 0.7 * Math.abs(Math.sin(_arenaFrame * 0.02 + s.phase));
-                ctx.fillStyle = `rgba(100,200,255,${flicker * 0.6})`;
-                ctx.beginPath();
-                ctx.arc(s.x, s.y, s.r * flicker, 0, Math.PI * 2);
-                ctx.fill();
-            });
-
-            // 競技場邊界發光牆
-            ctx.save();
-            ctx.shadowColor = '#2EB5C0';
-            ctx.shadowBlur = 12;
-            ctx.strokeStyle = 'rgba(46,181,192,0.4)';
-            ctx.lineWidth = 3;
-            ctx.strokeRect(6, 6, W - 12, H - 12);
-            ctx.restore();
-
-            // 頂部拱門
-            ctx.save();
-            ctx.shadowColor = st.cleared ? '#FDE047' : '#6366F1';
-            ctx.shadowBlur = st.cleared ? 25 : 10;
-            ctx.strokeStyle = st.cleared ? '#FBBF24' : '#818CF8';
-            ctx.lineWidth = 4;
-            ctx.beginPath();
-            ctx.arc(W / 2, 18, 30, Math.PI, 0);
-            ctx.stroke();
-            // 拱門內發光
-            const portalGrad = ctx.createRadialGradient(W / 2, 18, 2, W / 2, 18, 28);
-            portalGrad.addColorStop(0, st.cleared ? 'rgba(253,224,71,0.5)' : 'rgba(99,102,241,0.3)');
-            portalGrad.addColorStop(1, 'transparent');
-            ctx.fillStyle = portalGrad;
-            ctx.beginPath();
-            ctx.arc(W / 2, 18, 28, Math.PI, 0);
-            ctx.fill();
-            ctx.restore();
-
-            // 2. Boss — 寶箱怪繪製
-            if (!st.cleared) {
-                ctx.save();
-                ctx.translate(boss.x, boss.y);
-                if (boss.hitFlash > 0) ctx.scale(1.12, 0.9);
-
-                // 底部陰影
-                ctx.fillStyle = 'rgba(220,38,38,0.2)';
-                ctx.beginPath();
-                ctx.ellipse(0, 32, 36, 10, 0, 0, Math.PI * 2);
-                ctx.fill();
-
-                // 脈衝光暈
-                const bossAura = 40 + Math.sin(_arenaFrame * 0.08) * 6;
-                ctx.save();
-                ctx.shadowColor = boss.hitFlash > 0 ? '#FFFFFF' : '#EF4444';
-                ctx.shadowBlur = boss.hitFlash > 0 ? 40 : 18;
-                ctx.fillStyle = boss.hitFlash > 0
-                    ? 'rgba(255,255,255,0.35)'
-                    : `rgba(239,68,68,${0.12 + Math.sin(_arenaFrame * 0.08) * 0.08})`;
-                ctx.beginPath();
-                ctx.arc(0, 0, bossAura, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-
-                const lowHp = boss.hp < boss.maxHp * 0.3;
-                // 寶箱本體
-                const bw = 44, bh = 32;
-                // 箱蓋（開合晃動）
-                const lidAngle = lowHp ? Math.sin(_arenaFrame * 0.15) * 0.25 : Math.sin(_arenaFrame * 0.06) * 0.08;
-                ctx.save();
-                ctx.translate(0, -bh / 2);
-                ctx.rotate(lidAngle);
-                // 蓋頂弧面
-                ctx.fillStyle = lowHp ? '#B91C1C' : '#92400E';
-                ctx.beginPath();
-                ctx.moveTo(-bw / 2, 0);
-                ctx.quadraticCurveTo(0, -22, bw / 2, 0);
-                ctx.closePath();
-                ctx.fill();
-                ctx.strokeStyle = '#FDE047';
-                ctx.lineWidth = 2;
-                ctx.stroke();
-                ctx.restore();
-
-                // 箱身
-                ctx.fillStyle = lowHp ? '#DC2626' : '#78350F';
-                ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
-                ctx.strokeStyle = '#FDE047';
-                ctx.lineWidth = 2;
-                ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
-                // 金色鎖扣
-                ctx.fillStyle = '#FDE047';
-                ctx.fillRect(-6, -bh / 2 - 2, 12, 8);
-                ctx.fillStyle = '#B45309';
-                ctx.beginPath();
-                ctx.arc(0, -bh / 2 + 2, 3, 0, Math.PI * 2);
-                ctx.fill();
-                // 怒目（紅眼睛）
-                const eyeY = -4;
-                [-12, 12].forEach(ex => {
-                    ctx.fillStyle = lowHp ? '#FEF08A' : '#EF4444';
-                    ctx.shadowColor = lowHp ? '#FEF08A' : '#EF4444';
-                    ctx.shadowBlur = 8;
-                    ctx.beginPath();
-                    ctx.arc(ex, eyeY, 5, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.shadowBlur = 0;
-                    ctx.fillStyle = '#0F172A';
-                    ctx.beginPath();
-                    ctx.arc(ex, eyeY, 2.5, 0, Math.PI * 2);
-                    ctx.fill();
-                });
-                // 鋸齒大嘴
-                ctx.fillStyle = '#0F172A';
-                ctx.beginPath();
-                ctx.moveTo(-16, 8);
-                for (let tx = -16; tx <= 16; tx += 8) {
-                    ctx.lineTo(tx + 4, 16);
-                    ctx.lineTo(tx + 8, 8);
-                }
-                ctx.closePath();
-                ctx.fill();
-
-                ctx.restore();
-            }
-
-            // 3. 金幣
-            st.coins.forEach(c => {
-                ctx.save();
-                ctx.shadowColor = '#FDE047';
-                ctx.shadowBlur = 6;
-                ctx.fillStyle = '#FBBF24';
-                ctx.beginPath();
-                ctx.arc(c.x, c.y, 7, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = '#FEF08A';
-                ctx.beginPath();
-                ctx.arc(c.x - 1, c.y - 1, 3, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            });
-
-            // 4. 敵方彈幕 — 粉紅光暈球
-            st.orbs.forEach(ob => {
-                ctx.save();
-                ctx.shadowColor = '#FB7185';
-                ctx.shadowBlur = 15;
-                ctx.fillStyle = '#FB7185';
-                ctx.beginPath();
-                ctx.arc(ob.x, ob.y, ob.r, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.fillStyle = 'rgba(255,228,230,0.8)';
-                ctx.beginPath();
-                ctx.arc(ob.x - 1.5, ob.y - 1.5, ob.r * 0.4, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            });
-
-            // 5. 飛箭 — 拖尾殘影 + 發光箭頭
-            st.arrows.forEach(ar => {
-                ctx.save();
-                ctx.translate(ar.x, ar.y);
-                ctx.rotate(ar.angle);
-
-                // 拖尾殘影
-                const trail = ctx.createLinearGradient(-28, 0, 0, 0);
-                trail.addColorStop(0, 'rgba(45,212,191,0)');
-                trail.addColorStop(1, 'rgba(45,212,191,0.7)');
-                ctx.strokeStyle = trail;
-                ctx.lineWidth = 4;
-                ctx.beginPath();
-                ctx.moveTo(-28, 0);
-                ctx.lineTo(4, 0);
-                ctx.stroke();
-
-                // 發光箭頭
-                ctx.shadowColor = '#5EEAD4';
-                ctx.shadowBlur = 10;
-                ctx.fillStyle = '#FEF08A';
-                ctx.beginPath();
-                ctx.moveTo(12, 0);
-                ctx.lineTo(3, -5);
-                ctx.lineTo(3, 5);
-                ctx.closePath();
-                ctx.fill();
-                ctx.restore();
-            });
-
-            // 6. 英雄 — Emoji + 光暈
-            ctx.save();
-            ctx.translate(hero.x, hero.y);
-            const isMoving = Math.hypot(joystick.dx, joystick.dy) > 0.08;
-
-            // 腳下光圈
-            ctx.save();
-            ctx.shadowColor = isMoving ? '#38BDF8' : '#FACC15';
-            ctx.shadowBlur = isMoving ? 12 : 20;
-            ctx.strokeStyle = isMoving ? 'rgba(56,189,248,0.6)' : 'rgba(250,204,21,0.8)';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.arc(0, 4, hero.r + 6, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
-
-            // 護盾閃光
-            if (hero.shieldFlash > 0) {
-                ctx.save();
-                ctx.shadowColor = '#67E8F9';
-                ctx.shadowBlur = 25;
-                ctx.fillStyle = 'rgba(103,232,249,0.3)';
-                ctx.beginPath();
-                ctx.arc(0, 0, hero.r + 14, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            }
-
-            // 靜止時蓄力旋轉光環
-            if (!isMoving && !st.cleared) {
-                ctx.save();
-                ctx.rotate(_arenaFrame * 0.04);
-                ctx.strokeStyle = 'rgba(251,191,36,0.4)';
-                ctx.lineWidth = 2;
-                ctx.setLineDash([6, 8]);
-                ctx.beginPath();
-                ctx.arc(0, 0, hero.r + 12, 0, Math.PI * 2);
-                ctx.stroke();
-                ctx.setLineDash([]);
-                ctx.restore();
-            }
-
-            // 弓箭手角色
-            // 身體
-            ctx.fillStyle = '#38BDF8';
-            ctx.beginPath();
-            ctx.arc(0, 2, 12, 0, Math.PI * 2);
-            ctx.fill();
-            // 頭
-            ctx.fillStyle = '#FDE68A';
-            ctx.beginPath();
-            ctx.arc(0, -14, 9, 0, Math.PI * 2);
-            ctx.fill();
-            // 眼睛
-            ctx.fillStyle = '#0F172A';
-            ctx.beginPath();
-            ctx.arc(-3, -15, 1.8, 0, Math.PI * 2);
-            ctx.arc(3, -15, 1.8, 0, Math.PI * 2);
-            ctx.fill();
-            // 弓
-            ctx.save();
-            ctx.rotate(hero.facingAngle + Math.PI / 2);
-            ctx.strokeStyle = '#92400E';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.arc(14, 0, 12, -Math.PI * 0.65, Math.PI * 0.65);
-            ctx.stroke();
-            // 弓弦
-            ctx.strokeStyle = '#E2E8F0';
-            ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.moveTo(14 + 12 * Math.cos(-Math.PI * 0.65), 12 * Math.sin(-Math.PI * 0.65));
-            ctx.lineTo(14 + 12 * Math.cos(Math.PI * 0.65), 12 * Math.sin(Math.PI * 0.65));
-            ctx.stroke();
-            ctx.restore();
-            ctx.restore();
-
-            // 7. 粒子 — 更大更亮
-            st.particles.forEach(pt => {
-                ctx.save();
-                ctx.globalAlpha = Math.max(0, Math.min(1, pt.life));
-                ctx.shadowColor = pt.color;
-                ctx.shadowBlur = 8;
-                ctx.fillStyle = pt.color;
-                ctx.beginPath();
-                ctx.arc(pt.x, pt.y, 2 + pt.life * 2, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            });
-
-            // 傷害飄字 — 更大字體 + 光暈
-            st.floatingTexts.forEach(ft => {
-                ctx.save();
-                ctx.globalAlpha = Math.max(0, ft.life);
-                ctx.shadowColor = ft.color;
-                ctx.shadowBlur = 10;
-                ctx.font = '900 15px "Plus Jakarta Sans", "Noto Sans TC", sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillStyle = ft.color;
-                ctx.fillText(ft.text, ft.x, ft.y);
-                ctx.restore();
-            });
-
-            // 8. 擊破通關橫幅 — 光暈版
-            if (st.cleared) {
-                ctx.fillStyle = 'rgba(15,23,42,0.6)';
-                ctx.fillRect(0, H / 2 - 40, W, 80);
-                ctx.save();
-                ctx.shadowColor = '#FDE047';
-                ctx.shadowBlur = 30;
-                ctx.font = '900 24px "Noto Sans TC", sans-serif';
-                ctx.fillStyle = '#FDE047';
-                ctx.textAlign = 'center';
-                ctx.fillText('✨ STAGE CLEAR！神箭開獎 ✨', W / 2, H / 2 + 8);
-                ctx.restore();
-            }
-
-            // 9. 虛擬搖桿 — 更精緻
-            if (joystick.active && !st.cleared) {
-                ctx.save();
-                ctx.shadowColor = '#2EB5C0';
-                ctx.shadowBlur = 8;
-                ctx.fillStyle = 'rgba(255,255,255,0.08)';
-                ctx.strokeStyle = 'rgba(46,181,192,0.5)';
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.arc(joystick.startX, joystick.startY, 42, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.fillStyle = 'rgba(46,181,192,0.85)';
-                ctx.beginPath();
-                ctx.arc(joystick.currX, joystick.currY, 16, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            }
-        }
 
         // =========================================================================
         // Phase 2: 日本「抽籤堂 (Kujibikido)」和風弓道射扇 ＆ 大獎落雷開獎動畫
@@ -2721,11 +1863,10 @@
         // =========================================================================
         function startKujibikidoCutscene(ticket) {
             stopAllGachaLoops();
-            archeroGameState = null;
 
             document.getElementById('gacha-phase-label').textContent = '🎌 一箭入魂・開獎演出';
             document.getElementById('gacha-skip-btn').classList.remove('hidden');
-            document.getElementById('phase-archero-game').classList.add('hidden');
+            document.getElementById('phase-boss-game').classList.add('hidden');
             document.getElementById('phase-prize-card').classList.add('hidden');
 
             const stageEl = document.getElementById('phase-kujibikido-cutscene');
@@ -3089,7 +2230,7 @@
             stopAllGachaLoops();
             document.getElementById('gacha-phase-label').textContent = '🎊 尾牙一番賞・結果揭曉';
             document.getElementById('gacha-skip-btn').classList.add('hidden');
-            document.getElementById('phase-archero-game').classList.add('hidden');
+            document.getElementById('phase-boss-game').classList.add('hidden');
             document.getElementById('phase-kujibikido-cutscene').classList.add('hidden');
 
             const cardPhase = document.getElementById('phase-prize-card');
@@ -3117,7 +2258,6 @@
 
         window.finishTearAndViewTicket = function() {
             stopAllGachaLoops();
-            archeroGameState = null;
             closeModal('player-tear-modal');
             switchPlayerTab('myprizes');
         };
@@ -3461,65 +2601,6 @@
         }
 
         // 弓箭傳說 & 抽籤堂弓道專屬合成音效
-        function playArrowShootSound() {
-            if (!window.kujiState.soundEnabled) return;
-            try {
-                initAudio();
-                const now = audioCtx.currentTime;
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(920, now);
-                osc.frequency.exponentialRampToValueAtTime(280, now + 0.075);
-                gain.gain.setValueAtTime(0.12, now);
-                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.075);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start(now);
-                osc.stop(now + 0.075);
-            } catch (e) {}
-        }
-
-        function playBossHitSound(isCrit = false) {
-            if (!window.kujiState.soundEnabled) return;
-            try {
-                initAudio();
-                const now = audioCtx.currentTime;
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = isCrit ? 'sawtooth' : 'square';
-                osc.frequency.setValueAtTime(isCrit ? 520 : 320, now);
-                osc.frequency.exponentialRampToValueAtTime(120, now + 0.08);
-                gain.gain.setValueAtTime(isCrit ? 0.16 : 0.1, now);
-                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.08);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start(now);
-                osc.stop(now + 0.08);
-            } catch (e) {}
-        }
-
-        function playBossDefeatSound() {
-            if (!window.kujiState.soundEnabled) return;
-            try {
-                initAudio();
-                const now = audioCtx.currentTime;
-                [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
-                    const osc = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
-                    osc.type = 'triangle';
-                    const t = now + idx * 0.06;
-                    osc.frequency.setValueAtTime(f, t);
-                    gain.gain.setValueAtTime(0.18, t);
-                    gain.gain.exponentialRampToValueAtTime(0.005, t + 0.22);
-                    osc.connect(gain);
-                    gain.connect(audioCtx.destination);
-                    osc.start(t);
-                    osc.stop(t + 0.22);
-                });
-            } catch (e) {}
-        }
-
         function playBowChargeSound(isGrand = false) {
             if (!window.kujiState.soundEnabled) return;
             try {

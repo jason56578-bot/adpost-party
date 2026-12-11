@@ -1,0 +1,1796 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>尾牙打魔王</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #111;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  }
+  body {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas {
+    display: block;
+    background: #1d2b22;
+    touch-action: none;
+  }
+  [hidden] { display: none !important; }
+
+  /* ===== 選單 / 技能 / 結算 畫面 ===== */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 16px;
+    background: rgba(8, 12, 10, 0.80);
+    color: #fff;
+    touch-action: manipulation;
+  }
+  .overlay.show { display: flex; }
+  .panel {
+    width: 100%;
+    max-width: 340px;
+    max-height: 100%;
+    overflow-y: auto;
+    text-align: center;
+  }
+  h1 { margin: 0 0 6px; font-size: 40px; color: #ffd94a; }
+  h1.win { color: #4be36b; }
+  h1.lose { color: #ff5c5c; font-size: 32px; }
+  h2 { margin: 0 0 12px; font-size: 26px; color: #ffd94a; }
+  p { margin: 6px 0; font-size: 15px; color: #cfd6d1; }
+  .hint { font-size: 13px; color: #9aa59e; margin-top: 14px; }
+  input[type="text"] {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 18px 0 10px;
+    padding: 12px 14px;
+    font-size: 18px;
+    font-family: inherit;
+    text-align: center;
+    color: #fff;
+    background: #26332b;
+    border: 2px solid #48584e;
+    border-radius: 10px;
+    outline: none;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  input[type="text"]:focus { border-color: #ffd94a; }
+  input.bad { border-color: #ff5c5c; }
+  .btn {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 10px 0 0;
+    padding: 13px 14px;
+    font-size: 18px;
+    font-weight: bold;
+    font-family: inherit;
+    color: #fff;
+    background: #3a4a40;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .btn:active { filter: brightness(1.25); }
+  .btn.primary { background: #e0a100; color: #1a1300; }
+  .btn.small { font-size: 14px; font-weight: normal; padding: 9px; background: transparent; color: #9aa59e; }
+  .bigtime { font-size: 44px; font-weight: bold; margin: 4px 0; }
+
+  .card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 12px 0 0;
+    padding: 14px 16px;
+    text-align: left;
+    font-family: inherit;
+    color: #fff;
+    background: linear-gradient(135deg, #24383a 0%, #182328 100%);
+    border: 2px solid #4cc9f0;
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .card:active { border-color: #ffd94a; transform: scale(0.98); }
+  .card.locked { pointer-events: none; opacity: 0.55; }
+  .card .icon {
+    flex: 0 0 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    line-height: 1;
+    background: radial-gradient(circle, rgba(76, 201, 240, 0.35), rgba(15, 25, 35, 0.8));
+    border: 2px solid rgba(127, 227, 255, 0.6);
+    border-radius: 12px;
+  }
+  .card .name { font-size: 19px; font-weight: bold; color: #fff6cc; }
+  .card .desc { font-size: 13px; color: #b8d0d6; margin-top: 3px; }
+
+  .board { margin: 10px 0 4px; text-align: left; touch-action: pan-y; }
+  .board .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    font-size: 15px;
+    border-radius: 6px;
+  }
+  .board .row:nth-child(odd) { background: rgba(255, 255, 255, 0.05); }
+  .board .row.me { background: rgba(224, 161, 0, 0.35); font-weight: bold; }
+  .board .rank { width: 28px; text-align: right; color: #ffd94a; }
+  .board .who { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .board .time { font-variant-numeric: tabular-nums; }
+  .board .gap, .board .empty { text-align: center; color: #9aa59e; padding: 4px; font-size: 14px; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="menu" class="overlay show">
+  <div class="panel">
+    <h1 id="menuTitle"></h1>
+    <p id="menuSub"></p>
+    <button id="startBtn" class="btn primary">開始挑戰</button>
+    <p class="hint">按住螢幕拖曳來移動，子彈會自動發射</p>
+    <button id="muteBtn" class="btn small"></button>
+  </div>
+</div>
+
+<div id="skill" class="overlay">
+  <div class="panel">
+    <h2>選一個技能</h2>
+    <div id="skillCards"></div>
+  </div>
+</div>
+
+<div id="result" class="overlay">
+  <div class="panel">
+    <h1 id="resTitle"></h1>
+    <div id="resTime" class="bigtime"></div>
+    <p id="resInfo"></p>
+    <button id="againBtn" class="btn primary">再玩一次</button>
+    <button id="menuBtn" class="btn">回主選單</button>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+//  可調整的設定
+// =====================================================================
+// 嵌入抽獎頁時（網址加 ?embed=1）：跳過選單直接開打，過關後通知外層頁面
+const QS = new URLSearchParams(location.search);
+const EMBED = QS.get('embed') === '1';
+
+const W = 360;               // 遊戲邏輯寬度
+const H = 640;               // 遊戲邏輯高度
+
+// --- 主題：改這裡就能換名字、子彈文字 ---
+// 想換成照片：把圖片命名為 hero.png / boss.png，放在跟這個檔案同一個資料夾
+const THEME = {
+  title: '尾牙打魔王',
+  heroName: '員工',
+  bossName: '老闆',
+  heroImage: 'hero.png',
+  bossImage: 'boss.png',
+  heroBullet: '🖱️',                                          // 英雄射出去的東西（滑鼠箭）
+  bossBullets: ['預算', 'KPI', '報表', '加班', '開會', '急件'],  // 魔王丟出來的紙
+  rageText: '老闆暴怒！',
+  winTitle: '年終到手！',
+  loseTitle: '被加班淹沒了…',
+};
+
+const HERO = {
+  size: 30,
+  speed: 190,                // 每秒移動像素
+  maxHp: 100,
+  fireInterval: 0.4,         // 幾秒射一發
+  bulletSpeed: 420,
+  bulletRadius: 6,
+  damage: 5,
+  invuln: 0.5,               // 被打到後的無敵秒數
+};
+
+const BOSS = {
+  size: 64,
+  speed: 75,
+  maxHp: 600,
+  fireInterval: 0.9,         // 瞄準彈：幾秒一發
+  bulletSpeed: 200,
+  bulletRadius: 8,
+  damage: 10,
+  ringInterval: 4,           // 環狀彈：幾秒一次
+  ringCount: 12,
+  ringSpeed: 150,
+  touchDamage: 10,           // 英雄撞到魔王的傷害
+  rageAt: 0.4,               // 血量剩多少比例時進入狂暴
+  rage: {
+    speed: 95,
+    fireInterval: 0.95,
+    bulletSpeed: 195,
+    spread: 0.34,            // 狂暴時瞄準彈變三發，左右兩發的偏移角度（弧度）
+    ringInterval: 4.0,
+    ringCount: 10,
+    ringSpeed: 145,
+  },
+};
+
+const SKILL_AT = [2 / 3, 1 / 3];   // 魔王血量降到這些比例時，各選一次技能
+
+// 電腦桌掩體（目前已停用，設為空陣列；要恢復就把桌子座標加回來）
+const DESKS = [];
+
+const ULT_CD = 20;           // 英雄大絕冷卻秒數
+const ULT_BTN = { x: W - 46, y: H - 56, r: 30 };  // 右下角大絕按鈕位置
+
+const JOY_MAX = 50;          // 搖桿最大半徑
+const JOY_DEAD = 6;          // 搖桿死區
+const STEP = 1 / 120;        // 固定的模擬步長（每台手機的遊戲速度一致）
+const FONT = '-apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+
+// =====================================================================
+//  小工具
+// =====================================================================
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+function $(id) { return document.getElementById(id); }
+function fmtTime(ms) { return (ms / 1000).toFixed(2) + ' 秒'; }
+
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 無痕模式可能不能存 */ } },
+};
+
+function makeId() {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const buf = new Uint8Array(20);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf);
+  else for (let i = 0; i < buf.length; i++) buf[i] = Math.floor(Math.random() * 256);
+  let s = '';
+  for (let i = 0; i < buf.length; i++) s += chars[buf[i] % chars.length];
+  return s;
+}
+
+let playerId = store.get('weiya_pid');
+if (!playerId) {
+  playerId = makeId();
+  store.set('weiya_pid', playerId);
+}
+let playerName = store.get('weiya_name') || '';
+
+// =====================================================================
+//  畫布
+// =====================================================================
+const canvas = $('game');
+const ctx = canvas.getContext('2d');
+let scale = 1;
+
+function resize() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  scale = Math.min(vw / W, vh / H);
+  const dpr = window.devicePixelRatio || 1;
+  canvas.style.width = (W * scale) + 'px';
+  canvas.style.height = (H * scale) + 'px';
+  canvas.width = Math.round(W * scale * dpr);
+  canvas.height = Math.round(H * scale * dpr);
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', resize);
+resize();
+
+// 角色圖片（沒有圖片檔就用方塊）
+function loadImage(src) {
+  const holder = { img: new Image(), ok: false };
+  holder.img.onload = () => { holder.ok = true; };
+  holder.img.src = src;
+  return holder;
+}
+const heroImg = loadImage(THEME.heroImage);
+const bossImg = loadImage(THEME.bossImage);
+const heroSheet = loadImage('hero_sheet.png');
+const bossSheet = loadImage('boss_sheet.png');
+const bgImg = loadImage('bg.jpg');
+
+// 子彈貼圖（先畫好存起來，之後直接貼，比較省效能）
+const SPRITE_RES = 3;
+const sprites = new Map();
+
+function roundRectPath(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+function pillSprite(text, bg, fg) {
+  const key = 'pill|' + text + '|' + bg + '|' + fg;
+  let s = sprites.get(key);
+  if (s) return s;
+  const c = document.createElement('canvas');
+  const g = c.getContext('2d');
+  const font = 'bold 11px ' + FONT;
+  g.font = font;
+  const w = Math.ceil(g.measureText(text).width) + 10;
+  const h = 18;
+  c.width = w * SPRITE_RES;
+  c.height = h * SPRITE_RES;
+  g.scale(SPRITE_RES, SPRITE_RES);
+  roundRectPath(g, 0.5, 0.5, w - 1, h - 1, 8.5);
+  g.fillStyle = bg;
+  g.fill();
+  g.strokeStyle = 'rgba(0,0,0,0.55)';
+  g.lineWidth = 1;
+  g.stroke();
+  g.font = font;
+  g.fillStyle = fg;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(text, w / 2, h / 2 + 0.5);
+  s = { c, w, h };
+  sprites.set(key, s);
+  return s;
+}
+
+function emojiSprite(ch, size) {
+  const key = 'emoji|' + ch + '|' + size;
+  let s = sprites.get(key);
+  if (s) return s;
+  const c = document.createElement('canvas');
+  const g = c.getContext('2d');
+  const box = Math.ceil(size * 1.5);
+  c.width = box * SPRITE_RES;
+  c.height = box * SPRITE_RES;
+  g.scale(SPRITE_RES, SPRITE_RES);
+  g.font = size + 'px ' + FONT;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(ch, box / 2, box / 2 + 1);
+  s = { c, w: box, h: box };
+  sprites.set(key, s);
+  return s;
+}
+
+// =====================================================================
+//  音效（用程式合成，不需要音檔）與震動
+// =====================================================================
+let audioCtx = null;
+let muted = EMBED ? QS.get('mute') === '1' : store.get('weiya_mute') === '1';
+
+function initAudio() {
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) { audioCtx = null; }
+}
+
+function tone(freq, dur, type, vol, slideTo, delay) {
+  if (muted || !audioCtx || audioCtx.state !== 'running') return;
+  try {
+    const t = audioCtx.currentTime + (delay || 0);
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type || 'square';
+    osc.frequency.setValueAtTime(freq, t);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  } catch (e) { /* 音效失敗不影響遊戲 */ }
+}
+
+const SFX = {
+  shoot() { tone(900, 0.05, 'triangle', 0.02, 1300); },
+  hit() { tone(240, 0.05, 'square', 0.035, 120); },
+  crit() { tone(520, 0.09, 'square', 0.06, 1040); },
+  hurt() { tone(170, 0.22, 'sawtooth', 0.12, 50); },
+  shield() { tone(1200, 0.14, 'sine', 0.09, 600); },
+  rage() { tone(95, 0.8, 'sawtooth', 0.16, 40); tone(190, 0.8, 'square', 0.06, 60); },
+  skill() { tone(660, 0.1, 'triangle', 0.09); tone(990, 0.16, 'triangle', 0.09, null, 0.1); },
+  win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.11, null, i * 0.12)); },
+  lose() { [392, 330, 262, 196].forEach((f, i) => tone(f, 0.26, 'sawtooth', 0.08, null, i * 0.16)); },
+};
+
+function vibrate(ms) {
+  try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* iPhone 不支援 */ }
+}
+
+// =====================================================================
+//  遊戲狀態
+// =====================================================================
+let state = 'menu';          // menu | countdown | playing | skill | dying | result
+let hero, boss, stats;
+let heroBullets = [], bossBullets = [], floaters = [], particles = [];
+let skillsTaken = [];
+let elapsed = 0;             // 這一場打了幾秒（選技能時不計）
+let countdownTimer = 0;      // 開始前倒數 5 秒
+let lastCountdownNum = 0;
+let endTimer = 0, endResult = '';
+let shakeTime = 0, shakeMag = 0;
+let bannerTime = 0, bannerText = '';
+let clock = 0;               // 動畫用的時間
+
+function resetGame() {
+  stats = {
+    damage: HERO.damage,
+    fireInterval: HERO.fireInterval,
+    speed: HERO.speed,
+    maxHp: HERO.maxHp,
+    multishot: 1,            // 正面一次射幾發
+    diagonal: 0,             // 斜向子彈組數
+    crit: 0,                 // 爆擊機率
+    shieldInterval: 0,       // 護盾幾秒回復一次（0 = 沒有護盾）
+  };
+  hero = {
+    x: W / 2, y: H - 120,
+    hp: stats.maxHp,
+    fireTimer: 0.3,
+    hitFlash: 0,
+    invuln: 0,
+    shield: false,
+    shieldTimer: 0,
+  };
+  boss = {
+    x: W / 2, y: 150,
+    hp: BOSS.maxHp,
+    fireTimer: 1.2,
+    ringTimer: BOSS.ringInterval,
+    hitFlash: 0,
+    targetX: W / 2, targetY: 150,
+    rage: false,
+    skillsGiven: 0,
+  };
+  heroBullets = [];
+  bossBullets = [];
+  floaters = [];
+  particles = [];
+  skillsTaken = [];
+  elapsed = 0;
+  endTimer = 0;
+  endResult = '';
+  shakeTime = 0;
+  bannerTime = 0;
+  hero.ultCd = ULT_CD;
+  hero.facing = 1;
+  hero.moving = false;
+  hero.shootAnim = 0;
+  boss.throwAnim = 0;
+  boss.roarAnim = 0;
+}
+resetGame();
+
+// =====================================================================
+//  技能
+// =====================================================================
+const SKILLS = [
+  { icon: '🖱️', name: '雙滑鼠連點', desc: '正面多射一發滑鼠箭',
+    apply() { stats.multishot += 1; } },
+  { icon: '⌨️', name: '鍵盤巨集', desc: '多兩發斜向滑鼠箭（靠近老闆才打得到）',
+    apply() { stats.diagonal += 1; } },
+  { icon: '⚡', name: '高 DPI 超頻', desc: '射速 +35%',
+    apply() { stats.fireInterval /= 1.35; } },
+  { icon: '💎', name: '機械紅軸', desc: '滑鼠箭傷害 +35%',
+    apply() { stats.damage *= 1.35; } },
+  { icon: '🎯', name: '精準點擊', desc: '30% 機率爆擊（2 倍傷害）',
+    available() { return stats.crit < 0.9; },
+    apply() { stats.crit += 0.3; } },
+  { icon: '🏖️', name: '特休', desc: '回復 50 點血量',
+    available() { return hero.hp < stats.maxHp * 0.8; },
+    apply() { hero.hp = Math.min(stats.maxHp, hero.hp + 50); } },
+  { icon: '🏃', name: '準時下班', desc: '移動速度 +25%',
+    apply() { stats.speed *= 1.25; } },
+  { icon: '🛡️', name: '勞基法', desc: '護盾：每 6 秒擋下一次傷害',
+    available() { return stats.shieldInterval === 0; },
+    apply() { stats.shieldInterval = 6; hero.shield = true; } },
+];
+
+function openSkill() {
+  state = 'skill';
+  resetInput();
+  clearBossBullets();
+
+  const pool = SKILLS.filter((s) => !s.available || s.available());
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+  }
+  const box = $('skillCards');
+  box.textContent = '';
+  pool.slice(0, 3).forEach((s) => {
+    const card = document.createElement('button');
+    card.className = 'card locked';
+    const icon = document.createElement('div');
+    icon.className = 'icon';
+    icon.textContent = s.icon;
+    const text = document.createElement('div');
+    const name = document.createElement('div');
+    name.className = 'name';
+    name.textContent = s.name;
+    const desc = document.createElement('div');
+    desc.className = 'desc';
+    desc.textContent = s.desc;
+    text.appendChild(name);
+    text.appendChild(desc);
+    card.appendChild(icon);
+    card.appendChild(text);
+    card.addEventListener('click', () => pickSkill(s));
+    box.appendChild(card);
+    // 剛跳出來的瞬間先鎖住，避免手指還在滑的時候誤選
+    setTimeout(() => card.classList.remove('locked'), 400);
+  });
+  showOverlay('skill');
+}
+
+function pickSkill(s) {
+  if (state !== 'skill') return;
+  s.apply();
+  skillsTaken.push(s.icon);
+  SFX.skill();
+  addFloater(hero.x, hero.y - 30, s.name, '#ffd94a', 16, 1.2);
+  showOverlay(null);
+  state = 'playing';
+  checkBossThresholds();
+}
+
+// =====================================================================
+//  輸入：觸控搖桿（手指按哪裡，搖桿就出現在哪裡）
+// =====================================================================
+const joy = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
+const keys = {};
+
+function inOverlay(e) {
+  return !!(e.target && e.target.closest && e.target.closest('.overlay'));
+}
+
+function resetInput() {
+  joy.active = false;
+  joy.id = null;
+  joy.dx = 0; joy.dy = 0;
+  for (const k in keys) keys[k] = false;
+}
+
+function toGame(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale };
+}
+
+window.addEventListener('pointerdown', (e) => {
+  if (inOverlay(e)) return;
+  e.preventDefault();
+  if (state !== 'playing') return;
+  const p = toGame(e);
+  // 點到右下角大絕按鈕就放大絕，不影響左手搖桿
+  if (Math.hypot(p.x - ULT_BTN.x, p.y - ULT_BTN.y) <= ULT_BTN.r + 10) {
+    castUltimate();
+    return;
+  }
+  if (joy.active) return;
+  joy.active = true;
+  joy.id = e.pointerId;
+  joy.ox = p.x; joy.oy = p.y;
+  joy.dx = 0; joy.dy = 0;
+}, { passive: false });
+
+window.addEventListener('pointermove', (e) => {
+  if (!joy.active || e.pointerId !== joy.id) return;
+  const p = toGame(e);
+  let dx = p.x - joy.ox;
+  let dy = p.y - joy.oy;
+  const len = Math.hypot(dx, dy);
+  if (len > JOY_MAX) {
+    dx = dx / len * JOY_MAX;
+    dy = dy / len * JOY_MAX;
+  }
+  joy.dx = dx; joy.dy = dy;
+}, { passive: false });
+
+function endJoy(e) {
+  if (!joy.active || e.pointerId !== joy.id) return;
+  joy.active = false;
+  joy.id = null;
+  joy.dx = 0; joy.dy = 0;
+}
+window.addEventListener('pointerup', endJoy);
+window.addEventListener('pointercancel', endJoy);
+
+// 擋掉手機瀏覽器的捲動、縮放、長按選單（選單畫面除外，不然不能打字跟按按鈕）
+['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach((name) => {
+  document.addEventListener(name, (e) => {
+    if (!inOverlay(e)) e.preventDefault();
+  }, { passive: false });
+});
+
+// 電腦測試用：方向鍵 / WASD
+window.addEventListener('keydown', (e) => {
+  if (e.target && e.target.tagName === 'INPUT') return;
+  keys[e.code] = true;
+  if (state === 'playing' && e.code === 'Space') { e.preventDefault(); castUltimate(); }
+  else if (state === 'playing' && e.code.startsWith('Arrow')) e.preventDefault();
+});
+window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+window.addEventListener('blur', resetInput);
+
+function getMoveInput() {
+  let x = 0, y = 0;
+  if (joy.active) {
+    const len = Math.hypot(joy.dx, joy.dy);
+    if (len > JOY_DEAD) {
+      x = joy.dx / JOY_MAX;
+      y = joy.dy / JOY_MAX;
+    }
+  }
+  if (keys.ArrowLeft || keys.KeyA) x -= 1;
+  if (keys.ArrowRight || keys.KeyD) x += 1;
+  if (keys.ArrowUp || keys.KeyW) y -= 1;
+  if (keys.ArrowDown || keys.KeyS) y += 1;
+  const len = Math.hypot(x, y);
+  if (len > 1) { x /= len; y /= len; }
+  return { x, y };
+}
+
+// =====================================================================
+//  戰鬥
+// =====================================================================
+// 圓（子彈）對 矩形（電腦桌）的碰撞
+function circleHitsRect(cx, cy, r, rx, ry, rw, rh) {
+  const nx = clamp(cx, rx - rw / 2, rx + rw / 2);
+  const ny = clamp(cy, ry - rh / 2, ry + rh / 2);
+  const dx = cx - nx, dy = cy - ny;
+  return dx * dx + dy * dy <= r * r;
+}
+
+function hitsAnyDesk(cx, cy, r) {
+  for (const d of DESKS) {
+    if (circleHitsRect(cx, cy, r, d.x, d.y, d.w, d.h)) return true;
+  }
+  return false;
+}
+
+function pushHeroOutOfDesks() {
+  const hh = HERO.size / 2;
+  for (const d of DESKS) {
+    const ox = (d.w / 2 + hh) - Math.abs(hero.x - d.x);
+    const oy = (d.h / 2 + hh) - Math.abs(hero.y - d.y);
+    if (ox > 0 && oy > 0) {
+      if (ox < oy) hero.x += hero.x < d.x ? -ox : ox;
+      else hero.y += hero.y < d.y ? -oy : oy;
+    }
+  }
+}
+
+// 圓（子彈）對 正方形（角色）的碰撞
+function circleHitsSquare(cx, cy, r, sx, sy, size) {
+  const half = size / 2;
+  const nx = clamp(cx, sx - half, sx + half);
+  const ny = clamp(cy, sy - half, sy + half);
+  const dx = cx - nx, dy = cy - ny;
+  return dx * dx + dy * dy <= r * r;
+}
+
+function addFloater(x, y, text, color, size, life) {
+  floaters.push({ x, y, text, color, size: size || 14, life: life || 0.7, maxLife: life || 0.7 });
+}
+
+function burst(x, y, color, count, speed) {
+  for (let i = 0; i < count; i++) {
+    if (particles.length >= 250) return;
+    const a = Math.random() * Math.PI * 2;
+    const v = speed * (0.3 + Math.random() * 0.7);
+    const life = 0.25 + Math.random() * 0.35;
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+      life, maxLife: life,
+      color,
+      size: 2 + Math.random() * 3,
+    });
+  }
+}
+
+function shake(mag, time) {
+  shakeMag = Math.max(shakeMag, mag);
+  shakeTime = Math.max(shakeTime, time);
+}
+
+function clearBossBullets() {
+  for (const b of bossBullets) burst(b.x, b.y, '#ffb35c', 2, 60);
+  bossBullets = [];
+}
+
+function addHeroBullet(x, y, angle, dmg) {
+  heroBullets.push({
+    x, y,
+    vx: Math.cos(angle) * HERO.bulletSpeed,
+    vy: Math.sin(angle) * HERO.bulletSpeed,
+    r: HERO.bulletRadius,
+    dmg,
+  });
+}
+
+function fireHero() {
+  const a = Math.atan2(boss.y - hero.y, boss.x - hero.x);
+  const n = stats.multishot;
+  // 多一發正面子彈 = 正面總傷害 +50%
+  const frontDmg = stats.damage * (1 + 0.5 * (n - 1)) / n;
+  const px = -Math.sin(a), py = Math.cos(a);
+  for (let i = 0; i < n; i++) {
+    const off = (i - (n - 1) / 2) * 12;
+    addHeroBullet(hero.x + px * off, hero.y + py * off, a, frontDmg);
+  }
+  for (let k = 1; k <= stats.diagonal; k++) {
+    addHeroBullet(hero.x, hero.y, a + k * 0.26, stats.damage);
+    addHeroBullet(hero.x, hero.y, a - k * 0.26, stats.damage);
+  }
+  SFX.shoot();
+  hero.shootAnim = 0.16;
+}
+
+function castUltimate() {
+  if (state !== 'playing' || hero.ultCd > 0) return;
+  hero.ultCd = ULT_CD;
+  // 1) 清空場上所有魔王紙張
+  clearBossBullets();
+  // 2) 朝魔王發射 12 發超頻大絕滑鼠箭
+  const baseA = Math.atan2(boss.y - hero.y, boss.x - hero.x);
+  for (let i = 0; i < 12; i++) {
+    const off = (i - 5.5) * 0.08;
+    addHeroBullet(hero.x, hero.y, baseA + off, stats.damage * 2);
+  }
+  // 3) 特效與音效
+  burst(hero.x, hero.y, '#7fe3ff', 36, 260);
+  burst(hero.x, hero.y, '#ffd94a', 18, 180);
+  addFloater(hero.x, hero.y - 36, '⚡ 超頻大絕！', '#7fe3ff', 18, 1.1);
+  shake(8, 0.35);
+  vibrate([50, 30, 80]);
+  tone(440, 0.1, 'triangle', 0.12, 880);
+  tone(880, 0.22, 'sawtooth', 0.1, 1320, 0.08);
+}
+
+function addBossBullet(angle, speed) {
+  const labels = THEME.bossBullets;
+  bossBullets.push({
+    x: boss.x, y: boss.y,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    r: BOSS.bulletRadius,
+    label: labels[Math.floor(Math.random() * labels.length)],
+    rage: boss.rage,
+  });
+}
+
+function pickBossTarget() {
+  const half = BOSS.size / 2;
+  boss.targetX = half + 10 + Math.random() * (W - BOSS.size - 20);
+  boss.targetY = 80 + half + Math.random() * (H * 0.45 - 80 - half);
+}
+
+function damageBoss(b) {
+  let dmg = b.dmg;
+  const crit = Math.random() < stats.crit;
+  if (crit) dmg *= 2;
+  dmg = Math.max(1, Math.round(dmg));
+  boss.hp -= dmg;
+  boss.hitFlash = 0.08;
+  const jx = (Math.random() - 0.5) * 30;
+  if (crit) {
+    addFloater(boss.x + jx, boss.y - BOSS.size / 2 - 6, dmg + '!', '#ff9d2e', 20, 0.8);
+    SFX.crit();
+  } else {
+    addFloater(boss.x + jx, boss.y - BOSS.size / 2 - 6, String(dmg), '#ffe66b', 14, 0.6);
+    SFX.hit();
+  }
+  burst(b.x, b.y, '#ffe66b', crit ? 8 : 4, 120);
+}
+
+function damageHero(amount) {
+  if (hero.invuln > 0) return;
+  if (hero.shield) {
+    hero.shield = false;
+    hero.shieldTimer = stats.shieldInterval;
+    hero.invuln = 0.3;
+    addFloater(hero.x, hero.y - 26, '擋下！', '#7fe3ff', 15, 0.8);
+    burst(hero.x, hero.y, '#7fe3ff', 10, 140);
+    SFX.shield();
+    return;
+  }
+  hero.hp -= amount;
+  hero.hitFlash = 0.15;
+  hero.invuln = HERO.invuln;
+  addFloater(hero.x, hero.y - 26, '-' + amount, '#ff6b6b', 16, 0.8);
+  burst(hero.x, hero.y, '#ff6b6b', 8, 140);
+  shake(6, 0.22);
+  vibrate(40);
+  SFX.hurt();
+}
+
+function enterRage() {
+  boss.rage = true;
+  boss.fireTimer = 1.0;
+  boss.ringTimer = 1.6;
+  clearBossBullets();
+  bannerText = THEME.rageText;
+  bannerTime = 1.5;
+  shake(10, 0.6);
+  vibrate([60, 40, 60]);
+  SFX.rage();
+  burst(boss.x, boss.y, '#ff3b3b', 30, 260);
+}
+
+// 魔王血量跨過門檻時：先選技能，再進狂暴
+function checkBossThresholds() {
+  if (state !== 'playing' || boss.hp <= 0) return;
+  const ratio = boss.hp / BOSS.maxHp;
+  if (boss.skillsGiven < SKILL_AT.length && ratio <= SKILL_AT[boss.skillsGiven]) {
+    boss.skillsGiven += 1;
+    openSkill();
+    return;
+  }
+  if (!boss.rage && ratio <= BOSS.rageAt) enterRage();
+}
+
+function startDying(result) {
+  state = 'dying';
+  endResult = result;
+  endTimer = 0;
+  resetInput();
+  if (result === 'win') {
+    boss.hp = 0;
+    clearBossBullets();
+    burst(boss.x, boss.y, '#ffd94a', 60, 320);
+    burst(boss.x, boss.y, '#ff5c5c', 40, 220);
+    shake(12, 0.7);
+    vibrate([80, 50, 120]);
+    SFX.win();
+  } else {
+    hero.hp = 0;
+    burst(hero.x, hero.y, '#3d8bff', 40, 240);
+    shake(10, 0.5);
+    vibrate(200);
+    SFX.lose();
+  }
+}
+
+// =====================================================================
+//  更新（每次前進 STEP 秒）
+// =====================================================================
+function updateEffects(dt) {
+  clock += dt;
+  if (shakeTime > 0) {
+    shakeTime -= dt;
+    if (shakeTime <= 0) shakeMag = 0;
+  }
+  if (bannerTime > 0) bannerTime -= dt;
+
+  for (let i = floaters.length - 1; i >= 0; i--) {
+    const f = floaters[i];
+    f.life -= dt;
+    f.y -= 40 * dt;
+    if (f.life <= 0) floaters.splice(i, 1);
+  }
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vx *= 0.985;
+    p.vy *= 0.985;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+function update(dt) {
+  if (state === 'skill') return;      // 選技能時整個世界暫停
+  updateEffects(dt);
+
+  if (state === 'countdown') {
+    countdownTimer -= dt;
+    const num = Math.ceil(countdownTimer);
+    if (num > 0 && num !== lastCountdownNum) {
+      lastCountdownNum = num;
+      tone(520, 0.08, 'triangle', 0.08);
+    }
+    if (countdownTimer <= 0) {
+      countdownTimer = 0;
+      state = 'playing';
+      tone(880, 0.18, 'triangle', 0.12);
+    }
+    return;
+  }
+
+  if (state === 'dying') {
+    endTimer += dt;
+    if (endTimer >= 1.0) showResult();
+    return;
+  }
+  if (state !== 'playing') return;
+
+  elapsed += dt;
+  const rage = boss.rage ? BOSS.rage : null;
+
+  // --- 英雄移動 ---
+  const mv = getMoveInput();
+  const hh = HERO.size / 2;
+  hero.moving = Math.hypot(mv.x, mv.y) > 0.05;
+  if (mv.x < -0.05) hero.facing = -1;
+  else if (mv.x > 0.05) hero.facing = 1;
+  hero.x = clamp(hero.x + mv.x * stats.speed * dt, hh, W - hh);
+  hero.y = clamp(hero.y + mv.y * stats.speed * dt, hh, H - hh);
+  pushHeroOutOfDesks();
+  if (hero.shootAnim > 0) hero.shootAnim -= dt;
+  if (boss.throwAnim > 0) boss.throwAnim -= dt;
+  if (boss.roarAnim > 0) boss.roarAnim -= dt;
+
+  // --- 英雄自動射擊（瞄準魔王）---
+  hero.fireTimer -= dt;
+  if (hero.fireTimer <= 0) {
+    hero.fireTimer += stats.fireInterval;
+    fireHero();
+  }
+
+  // --- 英雄大絕冷卻 ---
+  if (hero.ultCd > 0) hero.ultCd = Math.max(0, hero.ultCd - dt);
+
+  // --- 護盾回復 ---
+  if (stats.shieldInterval > 0 && !hero.shield) {
+    hero.shieldTimer -= dt;
+    if (hero.shieldTimer <= 0) hero.shield = true;
+  }
+
+  // --- 魔王移動（隨機挑一個點走過去）---
+  const tdx = boss.targetX - boss.x;
+  const tdy = boss.targetY - boss.y;
+  const tdist = Math.hypot(tdx, tdy);
+  const step = (rage ? rage.speed : BOSS.speed) * dt;
+  if (tdist <= step) {
+    boss.x = boss.targetX;
+    boss.y = boss.targetY;
+    pickBossTarget();
+  } else {
+    boss.x += tdx / tdist * step;
+    boss.y += tdy / tdist * step;
+  }
+
+  // --- 魔王自動射擊：瞄準彈 ---
+  boss.fireTimer -= dt;
+  if (boss.fireTimer <= 0) {
+    boss.fireTimer += rage ? rage.fireInterval : BOSS.fireInterval;
+    const a = Math.atan2(hero.y - boss.y, hero.x - boss.x);
+    const speed = rage ? rage.bulletSpeed : BOSS.bulletSpeed;
+    addBossBullet(a, speed);
+    boss.throwAnim = 0.34;
+  }
+
+  // --- 魔王自動射擊：環狀擴散彈（抓狂模式才使用）---
+  if (rage) {
+    boss.ringTimer -= dt;
+    if (boss.ringTimer <= 0) {
+      boss.ringTimer += rage.ringInterval;
+      boss.roarAnim = 0.6;
+      const offset = Math.random() * Math.PI * 2;
+      for (let i = 0; i < rage.ringCount; i++) {
+        addBossBullet(offset + (i / rage.ringCount) * Math.PI * 2, rage.ringSpeed);
+      }
+    }
+  }
+
+  // --- 英雄子彈 ---
+  for (let i = heroBullets.length - 1; i >= 0; i--) {
+    const b = heroBullets[i];
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    if (circleHitsSquare(b.x, b.y, b.r, boss.x, boss.y, BOSS.size)) {
+      damageBoss(b);
+      heroBullets.splice(i, 1);
+    } else if (b.x < -20 || b.x > W + 20 || b.y < -20 || b.y > H + 20) {
+      heroBullets.splice(i, 1);
+    }
+  }
+
+  // --- 魔王子彈 ---
+  for (let i = bossBullets.length - 1; i >= 0; i--) {
+    const b = bossBullets[i];
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    if (hitsAnyDesk(b.x, b.y, b.r)) {
+      burst(b.x, b.y, '#e8d5b7', 4, 80);
+      bossBullets.splice(i, 1);
+    } else if (circleHitsSquare(b.x, b.y, b.r, hero.x, hero.y, HERO.size)) {
+      damageHero(BOSS.damage);
+      bossBullets.splice(i, 1);
+    } else if (b.x < -30 || b.x > W + 30 || b.y < -30 || b.y > H + 30) {
+      bossBullets.splice(i, 1);
+    }
+  }
+
+  // --- 英雄撞到魔王 ---
+  const touching =
+    Math.abs(hero.x - boss.x) < (HERO.size + BOSS.size) / 2 &&
+    Math.abs(hero.y - boss.y) < (HERO.size + BOSS.size) / 2;
+  if (touching) damageHero(BOSS.touchDamage);
+
+  if (hero.invuln > 0) hero.invuln -= dt;
+  if (hero.hitFlash > 0) hero.hitFlash -= dt;
+  if (boss.hitFlash > 0) boss.hitFlash -= dt;
+
+  // --- 勝負 / 技能 / 狂暴 ---
+  if (boss.hp <= 0) startDying('win');
+  else if (hero.hp <= 0) startDying('lose');
+  else checkBossThresholds();
+}
+
+// =====================================================================
+//  畫面
+// =====================================================================
+function drawBar(x, y, w, h, ratio, color) {
+  ctx.fillStyle = '#000';
+  ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = '#444';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w * clamp(ratio, 0, 1), h);
+}
+
+// 把圖片置中裁成正方形畫出來
+function drawCover(img, x, y, size) {
+  const s = Math.min(img.naturalWidth, img.naturalHeight);
+  const sx = (img.naturalWidth - s) / 2;
+  const sy = (img.naturalHeight - s) / 2;
+  ctx.drawImage(img, sx, sy, s, s, x, y, size, size);
+}
+
+function drawEyes(cx, cy, gap, w, h, lookX, lookY) {
+  for (const side of [-1, 1]) {
+    const ex = cx + side * gap;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(ex - w / 2, cy - h / 2, w, h);
+    ctx.fillStyle = '#111';
+    const pw = w * 0.5, ph = h * 0.6;
+    ctx.fillRect(ex - pw / 2 + lookX * (w - pw) / 2, cy - ph / 2 + lookY * (h - ph) / 2, pw, ph);
+  }
+}
+
+function drawBoss() {
+  const s = BOSS.size;
+  const x = boss.x - s / 2, y = boss.y - s / 2;
+
+  if (boss.rage) {
+    const pulse = 0.5 + 0.5 * Math.sin(clock * 12);
+    ctx.fillStyle = 'rgba(255,50,50,' + (0.18 + 0.2 * pulse) + ')';
+    const g = 5 + pulse * 5;
+    ctx.fillRect(x - g, y - g, s + g * 2, s + g * 2);
+  }
+
+  if (bossSheet.ok) {
+    const bob = Math.sin(clock * (boss.rage ? 10 : 5)) * 2.5;
+    const vs = s * 1.55;
+    let frame = 0;
+    if (boss.roarAnim > 0) frame = 3;
+    else if (boss.throwAnim > 0.17) frame = 1;
+    else if (boss.throwAnim > 0) frame = 2;
+    else if (boss.rage) frame = 3;
+    if (boss.rage) {
+      const pulse = 0.5 + 0.5 * Math.sin(clock * 12);
+      ctx.beginPath();
+      ctx.arc(boss.x, boss.y, vs * 0.46 + pulse * 6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,40,60,' + (0.20 + 0.16 * pulse) + ')';
+      ctx.fill();
+    }
+    ctx.drawImage(bossSheet.img, frame * 256, 0, 256, 256, boss.x - vs / 2, boss.y - vs / 2 + bob, vs, vs);
+  } else if (bossImg.ok) {
+    const bob = Math.sin(clock * (boss.rage ? 10 : 5)) * 3;
+    const vs = s * 1.45;
+    if (boss.rage) {
+      const pulse = 0.5 + 0.5 * Math.sin(clock * 12);
+      ctx.beginPath();
+      ctx.arc(boss.x, boss.y, vs * 0.5 + pulse * 6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,40,60,' + (0.22 + 0.18 * pulse) + ')';
+      ctx.fill();
+    }
+    ctx.drawImage(bossImg.img, boss.x - vs / 2, boss.y - vs / 2 + bob, vs, vs);
+  } else {
+    ctx.fillStyle = boss.rage ? '#a3162e' : '#d93636';
+    ctx.fillRect(x, y, s, s);
+
+    // 臉：眼睛看著英雄
+    const d = Math.hypot(hero.x - boss.x, hero.y - boss.y) || 1;
+    const lx = (hero.x - boss.x) / d, ly = (hero.y - boss.y) / d;
+    drawEyes(boss.x, boss.y - 5, 13, 14, 12, lx, ly);
+
+    // 眉毛（狂暴時更兇）
+    ctx.strokeStyle = '#2a0508';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    const tilt = boss.rage ? 9 : 5;
+    ctx.beginPath();
+    ctx.moveTo(boss.x - 22, boss.y - 17 - tilt); ctx.lineTo(boss.x - 5, boss.y - 14);
+    ctx.moveTo(boss.x + 22, boss.y - 17 - tilt); ctx.lineTo(boss.x + 5, boss.y - 14);
+    ctx.stroke();
+
+    // 嘴巴
+    if (boss.rage) {
+      ctx.fillStyle = '#2a0508';
+      ctx.fillRect(boss.x - 15, boss.y + 10, 30, 13);
+      ctx.fillStyle = '#fff';
+      for (let i = 0; i < 4; i++) ctx.fillRect(boss.x - 13 + i * 7, boss.y + 10, 5, 4);
+    } else {
+      ctx.fillStyle = '#2a0508';
+      ctx.fillRect(boss.x - 12, boss.y + 14, 24, 4);
+    }
+  }
+
+  if (boss.hitFlash > 0) {
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.fillRect(x, y, s, s);
+  }
+}
+
+function drawHero() {
+  const s = HERO.size;
+  const x = hero.x - s / 2, y = hero.y - s / 2;
+
+  // 無敵時間閃爍
+  const blink = hero.invuln > 0 && Math.floor(clock * 20) % 2 === 0;
+  ctx.globalAlpha = blink ? 0.4 : 1;
+
+  if (heroSheet.ok) {
+    const bob = hero.moving ? Math.abs(Math.sin(clock * 14)) * -3 : Math.sin(clock * 5) * 1.5;
+    const vs = s * 2.15;
+    let frame = 0;
+    if (hero.shootAnim > 0) frame = 3;
+    else if (hero.moving) frame = 1 + (Math.floor(clock * 9) % 2);
+    ctx.save();
+    ctx.translate(hero.x, hero.y + bob);
+    if (hero.facing < 0) ctx.scale(-1, 1);
+    ctx.drawImage(heroSheet.img, frame * 256, 0, 256, 256, -vs / 2, -vs / 2, vs, vs);
+    ctx.restore();
+  } else if (heroImg.ok) {
+    const bob = Math.sin(clock * 7) * 2;
+    const vs = s * 1.9;
+    ctx.drawImage(heroImg.img, hero.x - vs / 2, hero.y - vs / 2 + bob, vs, vs);
+  } else {
+    ctx.fillStyle = '#3d8bff';
+    ctx.fillRect(x, y, s, s);
+    const d = Math.hypot(boss.x - hero.x, boss.y - hero.y) || 1;
+    drawEyes(hero.x, hero.y - 3, 7, 8, 8, (boss.x - hero.x) / d, (boss.y - hero.y) / d);
+  }
+  if (hero.hitFlash > 0) {
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.fillRect(x, y, s, s);
+  }
+  ctx.globalAlpha = 1;
+
+  // 護盾
+  if (hero.shield) {
+    ctx.beginPath();
+    ctx.arc(hero.x, hero.y, s * 0.95, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(127,227,255,' + (0.6 + 0.3 * Math.sin(clock * 6)) + ')';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+
+  // 血條（頭上）
+  drawBar(hero.x - 22, y - 22, 44, 5, hero.hp / stats.maxHp, '#4be36b');
+}
+
+function drawDesks() {
+  for (const d of DESKS) {
+    const x = d.x - d.w / 2, y = d.y - d.h / 2;
+    // 桌底陰影
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    roundRectPath(ctx, x + 2, y + 4, d.w, d.h, 5);
+    ctx.fill();
+    // 木紋桌面
+    ctx.fillStyle = '#8b6342';
+    ctx.strokeStyle = '#4a311d';
+    ctx.lineWidth = 2;
+    roundRectPath(ctx, x, y, d.w, d.h, 5);
+    ctx.fill();
+    ctx.stroke();
+    // 桌面前緣亮面
+    ctx.fillStyle = '#a47852';
+    ctx.fillRect(x + 3, y + 2, d.w - 6, 4);
+    // 螢幕
+    ctx.fillStyle = '#1e2833';
+    ctx.fillRect(d.x - 16, y + 4, 24, 7);
+    ctx.fillStyle = '#4cc9f0';
+    ctx.fillRect(d.x - 14, y + 5, 20, 4);
+    // 鍵盤
+    ctx.fillStyle = '#2d3540';
+    ctx.fillRect(d.x - 15, y + 15, 22, 8);
+    ctx.fillStyle = '#6c7a89';
+    ctx.fillRect(d.x - 13, y + 17, 18, 4);
+    // 滑鼠
+    ctx.fillStyle = '#cfd8e3';
+    ctx.beginPath();
+    ctx.ellipse(d.x + 15, y + 19, 3, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // 咖啡杯
+    ctx.fillStyle = '#f5f5f5';
+    ctx.beginPath();
+    ctx.arc(x + 9, y + 12, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#5c3317';
+    ctx.beginPath();
+    ctx.arc(x + 9, y + 12, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// 尾牙宴會廳背景（預先畫好快取，不吃效能）
+const bgCanvas = document.createElement('canvas');
+bgCanvas.width = W * 2;
+bgCanvas.height = H * 2;
+(function buildBanquetBg() {
+  const g = bgCanvas.getContext('2d');
+  g.scale(2, 2);
+
+  // 1) 深紅暗金宴會廳地毯
+  const base = g.createLinearGradient(0, 0, 0, H);
+  base.addColorStop(0, '#2a0a12');
+  base.addColorStop(0.5, '#21070d');
+  base.addColorStop(1, '#180509');
+  g.fillStyle = base;
+  g.fillRect(0, 0, W, H);
+
+  // 淡淡菱格地毯紋
+  g.strokeStyle = 'rgba(255, 210, 120, 0.045)';
+  g.lineWidth = 1;
+  g.beginPath();
+  for (let i = -H; i < W + H; i += 36) {
+    g.moveTo(i, 0); g.lineTo(i + H, H);
+    g.moveTo(i, H); g.lineTo(i + H, 0);
+  }
+  g.stroke();
+
+  // 2) 中央紅毯走道 + 金色滾邊
+  const rx = 104, rw = W - 208;
+  const carpet = g.createLinearGradient(rx, 0, rx + rw, 0);
+  carpet.addColorStop(0, '#4a0c18');
+  carpet.addColorStop(0.5, '#5e1120');
+  carpet.addColorStop(1, '#4a0c18');
+  g.fillStyle = carpet;
+  g.fillRect(rx, 64, rw, H - 64);
+
+  g.fillStyle = 'rgba(235, 185, 78, 0.55)';
+  g.fillRect(rx, 64, 3, H - 64);
+  g.fillRect(rx + rw - 3, 64, 3, H - 64);
+  g.fillStyle = 'rgba(235, 185, 78, 0.25)';
+  g.fillRect(rx + 6, 64, 1.5, H - 64);
+  g.fillRect(rx + rw - 7.5, 64, 1.5, H - 64);
+
+  // 3) 上方尾牙主舞台布幕與金燈
+  g.fillStyle = '#1b050a';
+  g.fillRect(0, 0, W, 68);
+  // 絲絨布幕皺摺
+  for (let x = 0; x < W; x += 24) {
+    const fold = g.createLinearGradient(x, 0, x + 24, 0);
+    fold.addColorStop(0, '#2c0812');
+    fold.addColorStop(0.5, '#470f1d');
+    fold.addColorStop(1, '#24060e');
+    g.fillStyle = fold;
+    g.fillRect(x, 0, 24, 64);
+  }
+  // 舞台金邊橫條
+  g.fillStyle = '#c8963e';
+  g.fillRect(0, 62, W, 4);
+  g.fillStyle = '#ffe18c';
+  g.fillRect(0, 63, W, 1.5);
+
+  // 4) 舞台暖金聚光燈束
+  for (const [sx, tx] of [[60, 120], [180, 180], [300, 240]]) {
+    const beam = g.createLinearGradient(sx, 64, tx, 380);
+    beam.addColorStop(0, 'rgba(255, 220, 130, 0.18)');
+    beam.addColorStop(0.6, 'rgba(255, 200, 100, 0.06)');
+    beam.addColorStop(1, 'rgba(255, 200, 100, 0)');
+    g.fillStyle = beam;
+    g.beginPath();
+    g.moveTo(sx - 12, 64);
+    g.lineTo(sx + 12, 64);
+    g.lineTo(tx + 70, 380);
+    g.lineTo(tx - 70, 380);
+    g.closePath();
+    g.fill();
+  }
+
+  // 5) 兩側金色微光燈籠感
+  for (const [gx, gy] of [[16, 180], [W - 16, 180], [16, 420], [W - 16, 420]]) {
+    const glow = g.createRadialGradient(gx, gy, 2, gx, gy, 60);
+    glow.addColorStop(0, 'rgba(255, 195, 85, 0.22)');
+    glow.addColorStop(1, 'rgba(255, 195, 85, 0)');
+    g.fillStyle = glow;
+    g.fillRect(gx - 60, gy - 60, 120, 120);
+  }
+
+  // 6) 地板上散落的低對比金色／紅色微光彩帶點綴
+  const colors = ['rgba(255,215,90,0.32)', 'rgba(255,120,120,0.26)', 'rgba(255,245,190,0.25)'];
+  for (let i = 0; i < 48; i++) {
+    const cx = (i * 73 + 29) % (W - 20) + 10;
+    const cy = 80 + ((i * 131 + 17) % (H - 100));
+    g.save();
+    g.translate(cx, cy);
+    g.rotate((i * 0.7) % Math.PI);
+    g.fillStyle = colors[i % colors.length];
+    g.fillRect(-3, -1.2, 6, 2.4);
+    g.restore();
+  }
+
+  // 7) 四周暗角（讓子彈和角色更突出）
+  const vig = g.createRadialGradient(W / 2, H / 2, W * 0.35, W / 2, H / 2, H * 0.65);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(0,0,0,0.52)');
+  g.fillStyle = vig;
+  g.fillRect(0, 0, W, H);
+})();
+
+function draw() {
+  const k = canvas.width / W;
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  // 畫面震動
+  ctx.save();
+  if (shakeTime > 0) {
+    ctx.translate((Math.random() - 0.5) * 2 * shakeMag, (Math.random() - 0.5) * 2 * shakeMag);
+  }
+
+  // 背景圖（載入好就用 bg.jpg，否則用備用背景）
+  if (bgImg.ok) {
+    ctx.drawImage(bgImg.img, 0, 0, W, H);
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    ctx.drawImage(bgCanvas, 0, 0, W, H);
+  }
+
+  // 狂暴時地板泛紅
+  if (boss.rage && state !== 'result') {
+    ctx.fillStyle = 'rgba(255,0,0,' + (0.05 + 0.03 * Math.sin(clock * 6)) + ')';
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // 電腦桌掩體
+  drawDesks();
+
+  // 魔王子彈（燃燒飛舞的文件紙張）
+  for (const b of bossBullets) {
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(clock * (b.rage ? 7 : 4) + b.x * 0.05);
+    // 火焰外光
+    ctx.shadowColor = b.rage ? '#ff3b3b' : '#ff8c2e';
+    ctx.shadowBlur = b.rage ? 10 : 5;
+    ctx.fillStyle = b.rage ? '#ffe2d6' : '#fffdf7';
+    ctx.strokeStyle = b.rage ? '#ff3b3b' : '#d48a2e';
+    ctx.lineWidth = b.rage ? 2 : 1.5;
+    ctx.fillRect(-14, -10, 28, 20);
+    ctx.strokeRect(-14, -10, 28, 20);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = b.rage ? '#c91818' : '#3a2e22';
+    ctx.font = 'bold 9px ' + FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(b.label, 0, 1);
+    ctx.restore();
+  }
+
+  // 英雄子彈（發光藍色滑鼠箭 + 光尾）
+  for (const b of heroBullets) {
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(Math.atan2(b.vy, b.vx));
+    // 光尾
+    const grad = ctx.createLinearGradient(-22, 0, 6, 0);
+    grad.addColorStop(0, 'rgba(76,201,240,0)');
+    grad.addColorStop(1, 'rgba(127,227,255,0.95)');
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(-22, 0);
+    ctx.lineTo(4, 0);
+    ctx.stroke();
+    // 箭羽
+    ctx.strokeStyle = '#7fe3ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-14, 0); ctx.lineTo(-19, -4);
+    ctx.moveTo(-14, 0); ctx.lineTo(-19, 4);
+    ctx.stroke();
+    // 發光滑鼠頭
+    ctx.shadowColor = '#4cc9f0';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = '#c8f5ff';
+    ctx.strokeStyle = '#1e78b4';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(6, 0, 7.5, 4.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.moveTo(6, -4.8); ctx.lineTo(6, 4.8);
+    ctx.moveTo(6, 0); ctx.lineTo(13.5, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  if (!(state === 'dying' && endResult === 'win') && !(state === 'result' && endResult === 'win')) drawBoss();
+  if (!(state === 'dying' && endResult === 'lose') && !(state === 'result' && endResult === 'lose')) drawHero();
+
+  // 粒子
+  for (const p of particles) {
+    ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+
+  // 飄字（傷害數字）
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const f of floaters) {
+    ctx.globalAlpha = clamp(f.life / f.maxLife * 1.5, 0, 1);
+    ctx.font = 'bold ' + f.size + 'px ' + FONT;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+    ctx.strokeText(f.text, f.x, f.y);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+
+  // ----- 以下是不跟著震動的介面 -----
+
+  // 魔王血條（最上面，滿版寬度）
+  const barX = 14;
+  const barW = W - 28;
+  drawBar(barX, 18, barW, 16, boss.hp / BOSS.maxHp, boss.rage ? '#ff3b6b' : '#e04848');
+  // 技能 / 狂暴 的門檻刻度
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  for (const t of SKILL_AT.concat([BOSS.rageAt])) ctx.fillRect(barX + barW * t - 0.5, 18, 1, 16);
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 12px ' + FONT;
+  ctx.fillText(Math.max(0, Math.ceil(boss.hp)) + ' / ' + BOSS.maxHp, barX + barW / 2, 27);
+
+  // 計時
+  ctx.textAlign = 'right';
+  ctx.font = 'bold 15px ' + FONT;
+  ctx.fillStyle = '#fff';
+  ctx.fillText('⏱ ' + elapsed.toFixed(1), W - 14, 52);
+
+  // 已拿到的技能
+  ctx.textAlign = 'left';
+  ctx.font = '15px ' + FONT;
+  for (let i = 0; i < skillsTaken.length; i++) ctx.fillText(skillsTaken[i], 14 + i * 20, 52);
+
+  // 右下角大絕按鈕
+  if (state === 'playing' || state === 'countdown') {
+    const ready = hero.ultCd <= 0 && state === 'playing';
+    const { x: ux, y: uy, r: ur } = ULT_BTN;
+    ctx.save();
+    if (ready) {
+      const pulse = 0.5 + 0.5 * Math.sin(clock * 8);
+      ctx.beginPath();
+      ctx.arc(ux, uy, ur + 4 + pulse * 4, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(76, 201, 240, ' + (0.25 + 0.2 * pulse) + ')';
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(ux, uy, ur, 0, Math.PI * 2);
+    ctx.fillStyle = ready ? '#124e66' : 'rgba(15, 22, 28, 0.78)';
+    ctx.fill();
+    ctx.lineWidth = ready ? 3 : 2;
+    ctx.strokeStyle = ready ? '#7fe3ff' : 'rgba(255,255,255,0.28)';
+    ctx.stroke();
+
+    // 冷卻進度弧線
+    if (hero.ultCd > 0) {
+      const prog = 1 - hero.ultCd / ULT_CD;
+      ctx.beginPath();
+      ctx.arc(ux, uy, ur - 2, -Math.PI / 2, -Math.PI / 2 + prog * Math.PI * 2);
+      ctx.strokeStyle = '#4cc9f0';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (ready) {
+      ctx.font = 'bold 16px ' + FONT;
+      ctx.fillStyle = '#fff6cc';
+      ctx.fillText('⚡大絕', ux, uy + 1);
+    } else {
+      ctx.font = 'bold 16px ' + FONT;
+      ctx.fillStyle = '#cfd6d1';
+      ctx.fillText(Math.ceil(hero.ultCd) + 's', ux, uy + 1);
+    }
+    ctx.restore();
+  }
+
+  // 搖桿
+  if (joy.active && state === 'playing') {
+    ctx.beginPath();
+    ctx.arc(joy.ox, joy.oy, JOY_MAX, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(joy.ox + joy.dx, joy.oy + joy.dy, 22, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fill();
+  }
+
+  // 開始前 5 秒倒數
+  if (state === 'countdown') {
+    const num = Math.max(1, Math.ceil(countdownTimer));
+    const frac = countdownTimer - Math.floor(countdownTimer);
+    const pop = 1 + frac * 0.25;
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#cfd6d1';
+    ctx.font = 'bold 20px ' + FONT;
+    ctx.fillText('準備開始！', W / 2, H / 2 - 70);
+    ctx.font = 'bold ' + Math.round(92 * pop) + 'px ' + FONT;
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+    ctx.strokeText(String(num), W / 2, H / 2 + 10);
+    ctx.fillStyle = '#ffd94a';
+    ctx.fillText(String(num), W / 2, H / 2 + 10);
+  }
+
+  // 狂暴橫幅
+  if (bannerTime > 0) {
+    const t = 1.5 - bannerTime;
+    const pop = t < 0.15 ? 0.6 + (t / 0.15) * 0.5 : 1.1 - Math.min(0.1, (t - 0.15) * 0.5);
+    ctx.globalAlpha = clamp(bannerTime / 0.3, 0, 1);
+    ctx.fillStyle = 'rgba(120,0,0,0.6)';
+    ctx.fillRect(0, H / 2 - 40, W, 80);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold ' + Math.round(40 * pop) + 'px ' + FONT;
+    ctx.fillStyle = '#fff';
+    ctx.fillText(bannerText, W / 2, H / 2);
+    ctx.globalAlpha = 1;
+  }
+}
+
+// =====================================================================
+//  排行榜（連不上伺服器時，只顯示這支手機自己的最佳紀錄）
+// =====================================================================
+const API = 'api/scores';
+
+async function api(method, body) {
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 6000) : null;
+  try {
+    const opts = { method, cache: 'no-store' };
+    if (ctrl) opts.signal = ctrl.signal;
+    let url = API;
+    if (body) {
+      opts.headers = { 'Content-Type': 'application/json' };
+      opts.body = JSON.stringify(body);
+    } else {
+      url += '?player=' + encodeURIComponent(playerId);
+    }
+    const res = await fetch(url, opts);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+function boardRow(rank, name, time, me) {
+  const row = document.createElement('div');
+  row.className = 'row' + (me ? ' me' : '');
+  const r = document.createElement('span');
+  r.className = 'rank';
+  r.textContent = rank;
+  const w = document.createElement('span');
+  w.className = 'who';
+  w.textContent = name;
+  const t = document.createElement('span');
+  t.className = 'time';
+  t.textContent = fmtTime(time);
+  row.appendChild(r);
+  row.appendChild(w);
+  row.appendChild(t);
+  return row;
+}
+
+function renderBoard(el, data, limit) {
+  el.textContent = '';
+  const rows = data.top.slice(0, limit);
+  if (!rows.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = '還沒有人過關，搶頭香！';
+    el.appendChild(empty);
+    return;
+  }
+  for (const r of rows) el.appendChild(boardRow(r.rank, r.name, r.time, r.me));
+  if (data.me && data.me.rank > rows.length) {
+    const gap = document.createElement('div');
+    gap.className = 'gap';
+    gap.textContent = '⋯';
+    el.appendChild(gap);
+    el.appendChild(boardRow(data.me.rank, data.me.name, data.me.time, true));
+  }
+}
+
+function getLocalBest() {
+  const v = Number(store.get('weiya_best'));
+  return v > 0 ? v : 0;
+}
+
+let resultToken = 0;         // 避免舊的上傳結果蓋掉新的畫面
+let lastWinMs = 0;
+
+async function uploadScore() {
+  const token = ++resultToken;
+  const info = $('resInfo');
+  const retry = $('retryBtn');
+  retry.hidden = true;
+  info.textContent = '成績上傳中…';
+  try {
+    const data = await api('POST', { playerId, name: playerName, time: lastWinMs });
+    if (token !== resultToken) return;
+    if (data.me) {
+      info.textContent = '第 ' + data.me.rank + ' 名 / 共 ' + data.total + ' 人' +
+        (data.improved ? '・刷新個人紀錄！' : '・個人最佳 ' + fmtTime(data.me.time));
+    } else {
+      info.textContent = '';
+    }
+    renderBoard($('resBoard'), data, 8);
+  } catch (err) {
+    if (token !== resultToken) return;
+    info.textContent = '個人最佳 ' + fmtTime(getLocalBest()) + '・排行榜連線失敗';
+    retry.hidden = false;
+  }
+}
+
+function showResult() {
+  state = 'result';
+  const win = endResult === 'win';
+  if (EMBED && win) {
+    window.parent.postMessage({ type: 'weiya-boss-win', time: Math.round(elapsed * 1000) }, '*');
+    return;
+  }
+  const title = $('resTitle');
+  title.textContent = win ? THEME.winTitle : THEME.loseTitle;
+  title.className = win ? 'win' : 'lose';
+  $('againBtn').textContent = win ? '再玩一次' : '再挑戰一次';
+
+  if (win) {
+    lastWinMs = Math.round(elapsed * 1000);
+    $('resTime').textContent = fmtTime(lastWinMs);
+    const best = getLocalBest();
+    if (!best || lastWinMs < best) {
+      store.set('weiya_best', String(lastWinMs));
+      $('resInfo').textContent = '刷新個人最佳紀錄！';
+    } else {
+      $('resInfo').textContent = '個人最佳 ' + fmtTime(best);
+    }
+  } else {
+    const pct = Math.max(1, Math.ceil(boss.hp / BOSS.maxHp * 100));
+    $('resTime').textContent = '';
+    $('resInfo').textContent = '魔王還剩 ' + pct + '% 血量，撐了 ' + elapsed.toFixed(1) + ' 秒';
+  }
+  showOverlay('result');
+}
+
+// =====================================================================
+//  選單
+// =====================================================================
+function showOverlay(id) {
+  for (const name of ['menu', 'skill', 'result']) {
+    $(name).classList.toggle('show', name === id);
+  }
+}
+
+function updateMuteBtn() {
+  $('muteBtn').textContent = muted ? '🔇 音效：關（點一下打開）' : '🔊 音效：開（點一下關閉）';
+}
+
+function beginRun() {
+  initAudio();
+  resetGame();
+  resetInput();
+  showOverlay(null);
+  countdownTimer = 5;
+  lastCountdownNum = 0;
+  state = 'countdown';
+}
+
+function backToMenu() {
+  resetGame();
+  state = 'menu';
+  showOverlay('menu');
+}
+
+$('menuTitle').textContent = THEME.title;
+$('menuSub').textContent = '打倒魔王，比誰最快！';
+document.title = THEME.title;
+updateMuteBtn();
+
+$('startBtn').addEventListener('click', beginRun);
+$('againBtn').addEventListener('click', beginRun);
+$('menuBtn').addEventListener('click', backToMenu);
+$('muteBtn').addEventListener('click', () => {
+  muted = !muted;
+  store.set('weiya_mute', muted ? '1' : '0');
+  updateMuteBtn();
+  if (!muted) { initAudio(); SFX.skill(); }
+});
+
+if (EMBED) {
+  $('menuBtn').hidden = true;
+  window.addEventListener('pointerdown', initAudio, { once: true });
+  beginRun();
+}
+
+// =====================================================================
+//  主迴圈（固定步長：不管手機是 60Hz 還是 120Hz，遊戲速度都一樣）
+// =====================================================================
+let last = performance.now();
+let acc = 0;
+function frame(now) {
+  acc += Math.min((now - last) / 1000, 0.1);
+  last = now;
+  while (acc >= STEP) {
+    update(STEP);
+    acc -= STEP;
+  }
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="heroSkin" cx="45%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#ffe7cf"/>
+      <stop offset="75%" stop-color="#ffd5b0"/>
+      <stop offset="100%" stop-color="#f2ba8c"/>
+    </radialGradient>
+    <linearGradient id="heroHair" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3c3a42"/>
+      <stop offset="55%" stop-color="#222126"/>
+      <stop offset="100%" stop-color="#141317"/>
+    </linearGradient>
+    <linearGradient id="heroShirt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ede0c4"/>
+      <stop offset="100%" stop-color="#d4c09b"/>
+    </linearGradient>
+  </defs>
+
+  
+  <ellipse cx="128" cy="236" rx="52" ry="12" fill="rgba(0,0,0,0.28)"/>
+
+  
+  <g stroke="#231815" stroke-width="5" stroke-linejoin="round">
+    
+    <path d="M90 218 Q86 232 98 234 L120 234 Q126 234 124 222 L118 214 Z" fill="#23262b"/>
+    <path d="M92 229 L123 229 L122 234 L95 234 Z" fill="#f5f5f5" stroke-width="3"/>
+    
+    <path d="M138 214 L132 222 Q130 234 136 234 L158 234 Q170 232 166 218 Z" fill="#23262b"/>
+    <path d="M133 229 L164 229 L161 234 L134 234 Z" fill="#f5f5f5" stroke-width="3"/>
+  </g>
+
+  
+  <g stroke="#231815" stroke-width="5" stroke-linejoin="round">
+    <path d="M96 184 L160 184 L162 218 L138 218 L132 200 L124 200 L118 218 L94 218 Z" fill="#9ba2aa"/>
+    <path d="M100 186 L156 186 L156 195 L100 195 Z" fill="#828991" stroke="none"/>
+  </g>
+
+  
+  <g stroke="#231815" stroke-width="5" stroke-linejoin="round">
+    
+    <path d="M92 142 L68 158 L78 176 L98 164 Z" fill="url(#heroShirt)"/>
+    
+    <path d="M164 142 L188 158 L178 176 L158 164 Z" fill="url(#heroShirt)"/>
+    
+    <path d="M92 138 Q128 130 164 138 L168 188 Q128 194 88 188 Z" fill="url(#heroShirt)"/>
+    
+    <path d="M110 137 Q128 148 146 137" fill="none" stroke="#b9a581" stroke-width="5"/>
+    
+    <text x="128" y="168" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="14" fill="#9a9386" stroke="none" letter-spacing="2">HERO</text>
+  </g>
+
+  
+  <g stroke="#231815" stroke-width="4.5" stroke-linejoin="round">
+    
+    <circle cx="72" cy="174" r="11" fill="#ffd5b0"/>
+    
+    <g transform="translate(58, 146) rotate(-25)">
+      <rect x="6" y="18" width="10" height="24" rx="4" fill="#3a3f47"/>
+      <circle cx="11" cy="12" r="11" fill="#cfd6dd"/>
+      <path d="M2 12 L20 12" stroke="#5a626b" stroke-width="2.5"/>
+      <circle cx="8" cy="8" r="2.5" fill="#ffffff" stroke="none" opacity="0.7"/>
+    </g>
+    
+    <circle cx="182" cy="174" r="11" fill="#ffd5b0"/>
+    <path d="M172 167 L186 162" stroke="#222" stroke-width="6" stroke-linecap="round"/>
+  </g>
+
+  
+  <g>
+    
+    <ellipse cx="64" cy="96" rx="11" ry="14" fill="#ffd5b0" stroke="#231815" stroke-width="5"/>
+    <ellipse cx="192" cy="96" rx="11" ry="14" fill="#ffd5b0" stroke="#231815" stroke-width="5"/>
+
+    
+    <path d="M66 86 Q66 36 128 36 Q190 36 190 86 Q190 140 128 142 Q66 140 66 86 Z" fill="url(#heroSkin)" stroke="#231815" stroke-width="5.5"/>
+
+    
+    <ellipse cx="86" cy="112" rx="11" ry="6" fill="#ff9e9e" opacity="0.45"/>
+    <ellipse cx="170" cy="112" rx="11" ry="6" fill="#ff9e9e" opacity="0.45"/>
+
+    
+    <g>
+      
+      <ellipse cx="102" cy="98" rx="11" ry="13" fill="#1e1818"/>
+      <ellipse cx="102" cy="102" rx="8" ry="6" fill="#3d3535"/>
+      <circle cx="98" cy="93" r="4.2" fill="#ffffff"/>
+      <circle cx="106" cy="103" r="2" fill="#ffffff"/>
+      
+      <ellipse cx="154" cy="98" rx="11" ry="13" fill="#1e1818"/>
+      <ellipse cx="154" cy="102" rx="8" ry="6" fill="#3d3535"/>
+      <circle cx="150" cy="93" r="4.2" fill="#ffffff"/>
+      <circle cx="158" cy="103" r="2" fill="#ffffff"/>
+    </g>
+
+    
+    <path d="M90 80 Q102 76 113 80" fill="none" stroke="#231815" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M143 80 Q154 76 166 80" fill="none" stroke="#231815" stroke-width="3.5" stroke-linecap="round"/>
+
+    
+    <path d="M119 120 Q128 128 137 120" fill="none" stroke="#231815" stroke-width="4" stroke-linecap="round"/>
+
+    
+    <g fill="rgba(220,245,255,0.22)" stroke="#1b1b1f" stroke-width="4.5" stroke-linejoin="round">
+      <rect x="82" y="84" width="39" height="27" rx="7"/>
+      <rect x="135" y="84" width="39" height="27" rx="7"/>
+      <path d="M121 96 Q128 93 135 96" fill="none"/>
+      <path d="M82 95 L68 92" fill="none" stroke-width="4"/>
+      <path d="M174 95 L188 92" fill="none" stroke-width="4"/>
+    </g>
+    
+    <path d="M89 90 L96 90 L91 103 L86 103 Z" fill="#ffffff" opacity="0.45"/>
+    <path d="M142 90 L149 90 L144 103 L139 103 Z" fill="#ffffff" opacity="0.45"/>
+
+    
+    <path d="M60 92 Q54 32 128 24 Q202 32 196 92 Q188 70 176 58 Q166 78 152 84 Q146 66 134 56 Q116 78 96 84 Q86 70 78 60 Q68 74 60 92 Z" fill="url(#heroHair)" stroke="#18151a" stroke-width="5.5" stroke-linejoin="round"/>
+    
+    <path d="M90 46 Q126 34 162 46" fill="none" stroke="#5b5966" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+  </g>
+</svg>
