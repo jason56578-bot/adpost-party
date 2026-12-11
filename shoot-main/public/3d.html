@@ -919,6 +919,7 @@ function update(dt) {
         tone(120, 0.18, 'sawtooth', 0.08, 60);
         if (Math.hypot(hero.x - h.x, hero.z - h.z) < h.r + HERO_CFG.radius * 0.6) {
           hurtHero(BOSS_CFG.damage + 4);
+          if (state !== 'playing') { syncVisuals(); return; }
         }
       }
     } else {
@@ -949,6 +950,7 @@ function update(dt) {
   }
 
   if (Math.hypot(hero.x - boss.x, hero.z - boss.z) < HERO_CFG.radius + BOSS_CFG.radius) hurtHero(BOSS_CFG.touchDamage);
+  if (state !== 'playing') { syncVisuals(); return; }
 
   for (let i = heroBullets.length - 1; i >= 0; i--) {
     const b = heroBullets[i];
@@ -966,8 +968,10 @@ function update(dt) {
       SFX.hit(); bulletGroup.remove(b.mesh); heroBullets.splice(i, 1);
       if (boss.hp <= 0) { startDying('win'); break; }
       checkBossThresholds();
+      if (state !== 'playing') break;   // 跳出技能選單了，這一幀到此為止
     }
   }
+  if (state !== 'playing') { syncVisuals(); return; }
 
   for (let i = bossBullets.length - 1; i >= 0; i--) {
     const b = bossBullets[i];
@@ -979,6 +983,7 @@ function update(dt) {
     if (Math.hypot(b.x - hero.x, b.z - hero.z) < b.r + HERO_CFG.radius) {
       bulletGroup.remove(b.mesh); bossBullets.splice(i, 1);
       hurtHero(BOSS_CFG.damage);
+      if (state !== 'playing') break;   // 主角被打死：子彈陣列已被清空，不能再繼續跑
     }
   }
 
@@ -1227,9 +1232,12 @@ if (EMBED) {
 let last = performance.now(), acc = 0;
 function loop(now) {
   acc += Math.min((now - last) / 1000, 0.1); last = now;
-  while (acc >= STEP) { update(STEP); acc -= STEP; }
-  composer.render();
-  drawHud();
+  // 就算某一幀出錯也要繼續跑，不然整個遊戲會卡死
+  try {
+    while (acc >= STEP) { update(STEP); acc -= STEP; }
+    composer.render();
+    drawHud();
+  } catch (err) { acc = 0; console.error(err); }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
