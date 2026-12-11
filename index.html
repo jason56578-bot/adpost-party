@@ -767,6 +767,11 @@
     <!-- ========================================================================= -->
     <!-- 彈窗 A：「尾牙打魔王」互動小遊戲 ＋ 「抽籤堂」和風弓道落雷開獎動畫 -->
     <!-- ========================================================================= -->
+    <!-- 階段 1：「尾牙打魔王」小遊戲，全螢幕顯示（跟單獨開遊戲一模一樣，沒有外框） -->
+    <div id="phase-boss-game" class="hidden fixed inset-0 z-[60] bg-[#111]" style="touch-action:none">
+        <iframe id="boss-game-frame" title="尾牙打魔王" class="w-full h-full block border-0" style="touch-action:none"></iframe>
+    </div>
+
     <div id="player-tear-modal" class="fixed inset-0 bg-slate-950/92 backdrop-blur-md z-50 hidden items-center justify-center p-2.5 sm:p-4 select-none">
         <div id="gacha-stage-wrapper" class="max-w-lg w-full rounded-3xl overflow-hidden shadow-[0_20px_70px_rgba(0,0,0,0.75)] border-2 border-teal-400/40 bg-slate-900 relative flex flex-col">
 
@@ -784,11 +789,6 @@
                     <span>SKIP</span>
                     <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M4.555 5.168A1 1 0 003 6v8a1 1 0 001.555.832L10 11.202V14a1 1 0 001.555.832l6-4a1 1 0 000-1.664l-6-4A1 1 0 0010 6v2.798L4.555 5.168z"/></svg>
                 </button>
-            </div>
-
-            <!-- 階段 1：「尾牙打魔王」小遊戲（shoot-main/public/index.html，以 iframe 嵌入） -->
-            <div id="phase-boss-game" class="relative w-full aspect-[9/16] max-h-[82vh] bg-[#111] overflow-hidden">
-                <iframe id="boss-game-frame" title="尾牙打魔王" class="w-full h-full block border-0" style="touch-action:none"></iframe>
             </div>
 
             <!-- 階段 2：影片開獎動畫 -->
@@ -1831,7 +1831,21 @@
                 delete frame.dataset.running;
                 frame.src = 'about:blank';
             }
+            document.getElementById('phase-boss-game').classList.add('hidden');
         }
+
+        // 鍵盤焦點如果跑到遊戲外面（例如點了別的地方），把按鍵轉給遊戲，方向鍵才不會失效
+        ['keydown', 'keyup'].forEach((type) => {
+            window.addEventListener(type, (e) => {
+                const frame = document.getElementById('boss-game-frame');
+                if (!frame || !frame.dataset.running || !frame.contentWindow) return;
+                e.preventDefault();
+                try {
+                    frame.contentWindow.dispatchEvent(new KeyboardEvent(type, { key: e.key, code: e.code, repeat: e.repeat }));
+                    if (type === 'keyup') frame.focus();
+                } catch (err) { /* 遊戲還沒載好 */ }
+            });
+        });
 
         // 搶籤成功後開啟「尾牙打魔王」小遊戲，過關才會開獎
         function openInteractiveTearModal(ticket) {
