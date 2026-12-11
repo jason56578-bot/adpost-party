@@ -153,6 +153,43 @@
   .board .who { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .board .time { font-variant-numeric: tabular-nums; }
   .board .gap, .board .empty { text-align: center; color: #9aa59e; padding: 4px; font-size: 14px; }
+  /* ===== 寶箱 ===== */
+  #chestBtn {
+    display: block;
+    margin: 10px auto 4px;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #chestImg {
+    display: block;
+    width: 200px;
+    height: 200px;
+    margin: 0 auto;
+    animation: chestBob 1.1s ease-in-out infinite;
+    filter: drop-shadow(0 8px 14px rgba(255, 200, 80, 0.45));
+  }
+  #chestImg.pop {
+    animation: chestPop 0.6s ease-out;
+  }
+  @keyframes chestBob {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-12px) scale(1.06); }
+  }
+  @keyframes chestPop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.22) rotate(-3deg); }
+    100% { transform: scale(1); }
+  }
+  .prize {
+    font-size: 22px;
+    font-weight: bold;
+    color: #ffd94a;
+    margin: 12px 0 0;
+    min-height: 30px;
+  }
 </style>
 </head>
 <body>
@@ -175,11 +212,27 @@
   </div>
 </div>
 
+<div id="reward" class="overlay">
+  <div class="panel">
+    <div id="rewardChestPane">
+      <h2>魔王掉落寶箱！</h2>
+      <button id="chestBtn" aria-label="開啟寶箱"><img id="chestImg" src="chest_closed.png" alt="寶箱"></button>
+      <p class="hint">點寶箱開啟</p>
+    </div>
+    <div id="rewardResultPane" hidden>
+      <h2 id="rewardTitle"></h2>
+      <p id="rewardPrizeText" class="prize"></p>
+      <button id="rewardNextBtn" class="btn primary">繼續</button>
+    </div>
+  </div>
+</div>
+
 <div id="result" class="overlay">
   <div class="panel">
     <h1 id="resTitle"></h1>
     <div id="resTime" class="bigtime"></div>
     <p id="resInfo"></p>
+    <p id="resPrize" class="prize"></p>
     <button id="againBtn" class="btn primary">再玩一次</button>
     <button id="menuBtn" class="btn">回主選單</button>
   </div>
@@ -189,7 +242,7 @@
 // =====================================================================
 //  可調整的設定
 // =====================================================================
-// 嵌入抽獎頁時（網址加 ?embed=1）：跳過選單直接開打，過關後通知外層頁面
+// 嵌入抽獎頁時（網址加 ?embed=1）：跳過選單直接開打，開完寶箱後通知外層頁面揭曉真正的獎品
 const QS = new URLSearchParams(location.search);
 const EMBED = QS.get('embed') === '1';
 
@@ -206,7 +259,7 @@ const THEME = {
   bossImage: 'boss.png',
   heroBullet: '🖱️',                                          // 英雄射出去的東西（滑鼠箭）
   bossBullets: ['預算', 'KPI', '報表', '加班', '開會', '急件'],  // 魔王丟出來的紙
-  rageText: '老闆暴怒！',
+  rageText: '魔王暴怒！',
   winTitle: '年終到手！',
   loseTitle: '被加班淹沒了…',
 };
@@ -253,6 +306,14 @@ const DESKS = [];
 
 const ULT_CD = 20;           // 英雄大絕冷卻秒數
 const ULT_BTN = { x: W - 46, y: H - 56, r: 30 };  // 右下角大絕按鈕位置
+
+// 寶箱獎品（打倒魔王後隨機抽一個）。weight 是機率比例，數字越大越容易抽到。
+// 要換獎品就改這裡的 name、weight；win 設 true 才會顯示中獎。
+const PRIZES = [
+  { name: '謝謝參加', weight: 50, win: false },   // win: false 代表沒中獎
+  { name: '小獎', weight: 35, win: true },        // win: true 代表中獎
+  { name: '大獎', weight: 15, win: true },
+];
 
 const JOY_MAX = 50;          // 搖桿最大半徑
 const JOY_DEAD = 6;          // 搖桿死區
@@ -321,6 +382,8 @@ const bossImg = loadImage(THEME.bossImage);
 const heroSheet = loadImage('hero_sheet.png');
 const bossSheet = loadImage('boss_sheet.png');
 const bgImg = loadImage('bg.jpg');
+const chestClosed = loadImage('chest_closed.png');   // 寶箱（關閉）：魔王死掉的原地掉落
+const chestOpen = loadImage('chest_open.png');       // 寶箱（開啟）
 
 // 子彈貼圖（先畫好存起來，之後直接貼，比較省效能）
 const SPRITE_RES = 3;
@@ -445,6 +508,8 @@ let elapsed = 0;             // 這一場打了幾秒（選技能時不計）
 let countdownTimer = 0;      // 開始前倒數 5 秒
 let lastCountdownNum = 0;
 let endTimer = 0, endResult = '';
+let rewardDone = false, rewardPrize = null;   // 這場是否已經開完寶箱、抽到的獎品
+let loot = null;                              // 魔王原地掉落的寶箱 { x, y, t }
 let shakeTime = 0, shakeMag = 0;
 let bannerTime = 0, bannerText = '';
 let clock = 0;               // 動畫用的時間
@@ -490,6 +555,9 @@ function resetGame() {
   shakeTime = 0;
   bannerTime = 0;
   hero.ultCd = ULT_CD;
+  rewardDone = false;
+  rewardPrize = null;
+  loot = null;
   hero.facing = 1;
   hero.moving = false;
   hero.shootAnim = 0;
@@ -504,7 +572,7 @@ resetGame();
 const SKILLS = [
   { icon: '🖱️', name: '雙滑鼠連點', desc: '正面多射一發滑鼠箭',
     apply() { stats.multishot += 1; } },
-  { icon: '⌨️', name: '鍵盤巨集', desc: '多兩發斜向滑鼠箭（靠近老闆才打得到）',
+  { icon: '⌨️', name: '鍵盤巨集', desc: '多兩發斜向滑鼠箭（靠近魔王才打得到）',
     apply() { stats.diagonal += 1; } },
   { icon: '⚡', name: '高 DPI 超頻', desc: '射速 +35%',
     apply() { stats.fireInterval /= 1.35; } },
@@ -596,6 +664,13 @@ function toGame(e) {
 window.addEventListener('pointerdown', (e) => {
   if (inOverlay(e)) return;
   e.preventDefault();
+  if (state === 'loot' && loot) {
+    const p = toGame(e);
+    if (Math.hypot(p.x - loot.x, p.y - loot.y) <= 68) {
+      openReward();
+    }
+    return;
+  }
   if (state !== 'playing') return;
   const p = toGame(e);
   // 點到右下角大絕按鈕就放大絕，不影響左手搖桿
@@ -875,6 +950,11 @@ function startDying(result) {
   if (result === 'win') {
     boss.hp = 0;
     clearBossBullets();
+    loot = {
+      x: clamp(boss.x, 70, W - 70),
+      y: clamp(boss.y, 130, H - 180),
+      t: 0,
+    };
     burst(boss.x, boss.y, '#ffd94a', 60, 320);
     burst(boss.x, boss.y, '#ff5c5c', 40, 220);
     shake(12, 0.7);
@@ -938,7 +1018,25 @@ function update(dt) {
 
   if (state === 'dying') {
     endTimer += dt;
-    if (endTimer >= 1.0) showResult();
+    if (loot) loot.t += dt;
+    if (endTimer >= 0.85) {
+      if (endResult === 'win') {
+        state = 'loot';
+        tone(523, 0.1, 'triangle', 0.1);
+        tone(784, 0.16, 'triangle', 0.1, null, 0.1);
+      } else {
+        showResult();
+      }
+    }
+    return;
+  }
+  if (state === 'loot') {
+    if (loot) {
+      loot.t += dt;
+      if (Math.random() < 0.12) {
+        burst(loot.x + (Math.random() - 0.5) * 44, loot.y + (Math.random() - 0.5) * 28, '#ffd96b', 1, 35);
+      }
+    }
     return;
   }
   if (state !== 'playing') return;
@@ -1361,6 +1459,75 @@ bgCanvas.height = H * 2;
   g.fillRect(0, 0, W, H);
 })();
 
+function drawLoot() {
+  if (!loot) return;
+  const t = loot.t;
+  // 掉落彈跳曲線（前 0.55 秒從上方彈起落地，之後浮上浮下）
+  let dy = 0, s = 1;
+  if (t < 0.35) {
+    const p = t / 0.35;
+    dy = -Math.sin(p * Math.PI) * 52;
+    s = 0.4 + 0.65 * p;
+  } else if (t < 0.55) {
+    const p = (t - 0.35) / 0.2;
+    dy = -Math.sin(p * Math.PI) * 16;
+    s = 1.05 - 0.05 * p;
+  } else {
+    dy = Math.sin((t - 0.55) * 4.5) * 7;
+  }
+  const cx = loot.x, cy = loot.y + dy;
+
+  ctx.save();
+  // 地面陰影
+  ctx.fillStyle = 'rgba(0,0,0,0.38)';
+  ctx.beginPath();
+  ctx.ellipse(loot.x, loot.y + 30, 28 * (1 - Math.abs(dy) / 140), 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 金色發光氣場
+  const pulse = 0.5 + 0.5 * Math.sin(clock * 6);
+  const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 52 + pulse * 10);
+  glow.addColorStop(0, 'rgba(255, 224, 102, 0.72)');
+  glow.addColorStop(0.55, 'rgba(255, 180, 40, 0.24)');
+  glow.addColorStop(1, 'rgba(255, 180, 40, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 52 + pulse * 10, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 寶箱本體
+  ctx.translate(cx, cy);
+  ctx.scale(s, s);
+  ctx.rotate(Math.sin(clock * 3) * 0.05);
+  const size = 84;
+  if (chestClosed.ok) {
+    ctx.drawImage(chestClosed.img, -size / 2, -size / 2, size, size);
+  } else {
+    // 圖片還沒載入時的備用方塊
+    ctx.fillStyle = '#8b1e2d';
+    ctx.fillRect(-26, -12, 52, 34);
+    ctx.strokeStyle = '#ffd96b';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-26, -12, 52, 34);
+  }
+  ctx.restore();
+
+  // 落地後顯示點擊提示
+  if (state === 'loot') {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 14px ' + FONT;
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+    const ty = cy - 56;
+    ctx.strokeText('✨ 點我開寶箱 ✨', cx, ty);
+    ctx.fillStyle = '#ffe87c';
+    ctx.fillText('✨ 點我開寶箱 ✨', cx, ty);
+    ctx.restore();
+  }
+}
+
 function draw() {
   const k = canvas.width / W;
   ctx.setTransform(k, 0, 0, k, 0, 0);
@@ -1452,8 +1619,9 @@ function draw() {
     ctx.restore();
   }
 
-  if (!(state === 'dying' && endResult === 'win') && !(state === 'result' && endResult === 'win')) drawBoss();
-  if (!(state === 'dying' && endResult === 'lose') && !(state === 'result' && endResult === 'lose')) drawHero();
+  if (boss.hp > 0) drawBoss();     // 魔王被打倒後就不畫了
+  if (loot && (state === 'dying' || state === 'loot')) drawLoot();
+  if (hero.hp > 0) drawHero();
 
   // 粒子
   for (const p of particles) {
@@ -1696,12 +1864,13 @@ async function uploadScore() {
 }
 
 function showResult() {
-  state = 'result';
-  const win = endResult === 'win';
-  if (EMBED && win) {
-    window.parent.postMessage({ type: 'weiya-boss-win', time: Math.round(elapsed * 1000) }, '*');
+  // 打贏先進寶箱，開完箱才回到結算畫面
+  if (endResult === 'win' && !rewardDone) {
+    openReward();
     return;
   }
+  state = 'result';
+  const win = endResult === 'win';
   const title = $('resTitle');
   title.textContent = win ? THEME.winTitle : THEME.loseTitle;
   title.className = win ? 'win' : 'lose';
@@ -1722,14 +1891,94 @@ function showResult() {
     $('resTime').textContent = '';
     $('resInfo').textContent = '魔王還剩 ' + pct + '% 血量，撐了 ' + elapsed.toFixed(1) + ' 秒';
   }
+  if (rewardPrize && rewardPrize.win) $('resPrize').textContent = '🎁 獲得獎品：' + rewardPrize.name;
+  else $('resPrize').textContent = rewardPrize ? '寶箱：這次沒有中獎' : '';
   showOverlay('result');
 }
 
 // =====================================================================
 //  選單
 // =====================================================================
+// =====================================================================
+//  寶箱（魔王被打倒後掉落 → 點開 → 開箱動畫 → 揭曉是否中獎）
+// =====================================================================
+let chestBusy = false;   // 開箱動畫播放中，避免連點
+
+// 抽獎：依 weight 隨機抽一個獎品
+function pickPrize() {
+  const total = PRIZES.reduce((s, p) => s + p.weight, 0);
+  let r = Math.random() * total;
+  for (const p of PRIZES) {
+    r -= p.weight;
+    if (r < 0) return p;
+  }
+  return PRIZES[PRIZES.length - 1];
+}
+
+function openReward() {
+  state = 'reward';
+  rewardPrize = pickPrize();   // 先抽好結果，動畫結束才揭曉
+  chestBusy = false;
+  const img = $('chestImg');
+  img.src = 'chest_closed.png';
+  img.classList.remove('pop');
+  $('rewardChestPane').hidden = false;
+  $('rewardResultPane').hidden = true;
+  showOverlay('reward');
+  SFX.skill();
+}
+
+// 點寶箱 → 播放開箱動畫 → 動畫結束後揭曉結果
+$('chestBtn').addEventListener('click', () => {
+  if (state !== 'reward' || chestBusy) return;
+  chestBusy = true;
+  playChestOpenAnimation(revealChestResult);
+});
+
+// ★ 開箱動畫（之後由同事接手，只需要改這個函式）
+// 規則：動畫結束時一定要呼叫 done()，才會顯示中獎結果。
+// 目前是暫時版本：換成打開的寶箱圖，放大彈一下，1 秒後呼叫 done()。
+function playChestOpenAnimation(done) {
+  const img = $('chestImg');
+  img.src = 'chest_open.png';
+  img.classList.remove('pop');
+  void img.offsetWidth;          // 重新觸發動畫
+  img.classList.add('pop');
+  SFX.skill();
+  vibrate([40]);
+  setTimeout(done, 1000);
+}
+
+// 動畫結束後，顯示是否中獎
+function revealChestResult() {
+  if (EMBED) {
+    // 獎品由外層抽獎頁決定，這裡不顯示 PRIZES 的隨機結果
+    window.parent.postMessage({ type: 'weiya-boss-win', time: Math.round(elapsed * 1000) }, '*');
+    return;
+  }
+  const p = rewardPrize;
+  $('rewardChestPane').hidden = true;
+  $('rewardResultPane').hidden = false;
+  if (p.win) {
+    $('rewardTitle').textContent = '🎉 恭喜中獎！';
+    $('rewardPrizeText').textContent = '獲得：' + p.name;
+    tone(660, 0.12, 'triangle', 0.1);
+    tone(990, 0.2, 'triangle', 0.1, null, 0.12);
+    vibrate([30, 40, 60]);
+  } else {
+    $('rewardTitle').textContent = '這次沒有中獎';
+    $('rewardPrizeText').textContent = '謝謝參加，下次再來！';
+  }
+}
+
+$('rewardNextBtn').addEventListener('click', () => {
+  if (state !== 'reward') return;
+  rewardDone = true;
+  showResult();
+});
+
 function showOverlay(id) {
-  for (const name of ['menu', 'skill', 'result']) {
+  for (const name of ['menu', 'skill', 'reward', 'result']) {
     $(name).classList.toggle('show', name === id);
   }
 }
