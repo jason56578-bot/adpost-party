@@ -12,11 +12,15 @@
     overflow: hidden;
     background: #0b121c;
     touch-action: none;
+    overscroll-behavior: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
     font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
     color: #fff;
   }
   #gameWrap { position: fixed; inset: 0; }
-  #threeCanvas { display: block; width: 100%; height: 100%; }
+  #threeCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  [hidden] { display: none !important; }
   #hudCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .overlay {
     position: fixed; inset: 0;
@@ -608,6 +612,13 @@ window.addEventListener('pointerdown', (e) => {
   }
 });
 window.addEventListener('pointermove', (e) => {
+  // 選技能時手指（或滑鼠）一直按著沒放開：選完後直接接手這根手指，不用放開再按一次
+  if (joy.id === null && state === 'playing' && !inOverlay(e) && (e.pointerType === 'touch' || (e.buttons & 1))) {
+    joy.id = e.pointerId;
+    joy.ox = joy.x = e.clientX; joy.oy = joy.y = e.clientY;
+    joy.dx = joy.dy = 0;
+    return;
+  }
   if (joy.id !== e.pointerId) return;
   e.preventDefault();
   const vx = e.clientX - joy.ox, vy = e.clientY - joy.oy;
@@ -622,6 +633,13 @@ window.addEventListener('pointermove', (e) => {
 function endJoy(e) { if (joy.id === e.pointerId) { joy.id = null; joy.dx = joy.dy = 0; } }
 window.addEventListener('pointerup', endJoy);
 window.addEventListener('pointercancel', endJoy);
+
+// 擋掉手機瀏覽器的捲動、縮放、長按選單（不然手指一拖，瀏覽器會把觸控搶走，角色就不能動）
+['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu'].forEach((name) => {
+  document.addEventListener(name, (e) => {
+    if (!inOverlay(e)) e.preventDefault();
+  }, { passive: false });
+});
 
 function worldToScreen(x, y, z) {
   const v = new THREE.Vector3(x, y, z).project(camera);
@@ -741,7 +759,9 @@ function enterRage() {
   SFX.rage(); vibrate([40, 40, 80]);
 }
 function openSkill() {
-  state = 'skill'; resetInput();
+  state = 'skill';
+  // 只重設搖桿，不清鍵盤：按住的方向鍵選完技能後要能繼續走
+  joy.id = null; joy.dx = 0; joy.dy = 0;
   const pool = [...SKILLS].sort(() => Math.random() - 0.5).slice(0, 3);
   const box = $('skillCards'); box.innerHTML = '';
   for (const sk of pool) {
