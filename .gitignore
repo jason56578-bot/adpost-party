@@ -1,1 +1,6 @@
 .DS_Store
+
+# 頭像版含同事照片，不上傳到公開 repo
+shoot-main/public/classic.html
+shoot-main/public/classic_boss.jpg
+shoot-main/public/classic_hero.jpg
