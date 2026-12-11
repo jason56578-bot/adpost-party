@@ -528,7 +528,7 @@
         <!-- 大螢幕主體內容 -->
         <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
             
-            <!-- 左側 4 欄：QR Code 掃碼卡片 + 3個圓形數據徽章 + 賞品一覽看板 -->
+            <!-- 左側 4 欄：QR Code 掃碼卡片 + 3個圓形數據徽章 + 過關時間排行榜 -->
             <section class="lg:col-span-4 flex flex-col gap-4">
                 <!-- 手機掃碼加入卡片 -->
                 <div class="saas-card rounded-2xl p-5 text-center relative overflow-hidden">
@@ -573,22 +573,20 @@
                     </div>
                 </div>
 
-                <!-- 賞品一覽即時看板 -->
+                <!-- 打魔王過關時間排行榜 -->
                 <div class="saas-card rounded-2xl p-4 sm:p-5 flex-grow flex flex-col">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
                         <h2 class="text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
-                            <span class="w-2.5 h-6 rounded-full adpost-gradient inline-block"></span>
-                            賞品一覽即時看板
+                            <span class="w-2.5 h-6 rounded-full bg-amber-400 inline-block"></span>
+                            過關時間排行榜
                         </h2>
-                        <span class="text-xs text-slate-400 font-bold">總計 <span id="host-total">0</span> 張</span>
+                        <span class="text-xs text-slate-400 font-bold">已過關 <span id="host-rank-count" class="text-[#1CA3B0]">0</span> 人</span>
                     </div>
-                    <div id="host-prize-board" class="space-y-2.5 flex-grow overflow-y-auto pr-1">
-                        <!-- JS 動態渲染 -->
-                    </div>
+                    <div id="host-rank-board" class="space-y-1.5"></div>
                 </div>
             </section>
 
-            <!-- 右側 8 欄：即時開獎動態牆 + 全場籤紙狀態總覽 -->
+            <!-- 右側 8 欄：最新開獎動態 + 得獎名單（主角）+ 精簡籤紙狀態 -->
             <section class="lg:col-span-8 flex flex-col gap-4">
                 <!-- 最新開獎即時動態牆 -->
                 <div class="saas-card rounded-2xl p-4">
@@ -597,38 +595,36 @@
                             <span class="w-2 h-2 rounded-full bg-[#2EB5C0] animate-ping"></span>
                             最新開獎即時動態牆
                         </h2>
-                        <span class="text-xs text-slate-400 font-medium">同事手機撕籤後即時同步更新</span>
+                        <span class="text-xs text-slate-400 font-medium">同事手機抽籤後即時同步更新</span>
                     </div>
                     <div id="host-recent-feed" class="flex gap-2.5 overflow-x-auto pb-1">
                         <div class="text-xs text-slate-400 py-2">尚無開獎紀錄，等待第一位同事抽籤...</div>
                     </div>
                 </div>
 
-                <!-- 打魔王過關時間排行榜 -->
-                <div class="saas-card rounded-2xl p-4">
-                    <div class="flex items-center justify-between mb-2.5">
-                        <h2 class="text-sm sm:text-base font-black text-slate-800 flex items-center gap-2">
-                            <span class="w-2.5 h-6 rounded-full bg-amber-400 inline-block"></span>
-                            打魔王過關時間排行榜
+                <!-- 得獎名單：誰抽到了什麼獎 -->
+                <div class="saas-card rounded-2xl p-4 sm:p-5 flex-grow flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-3">
+                        <h2 class="text-lg sm:text-xl font-black text-slate-800 flex items-center gap-2">
+                            <span class="w-2.5 h-6 rounded-full adpost-gradient inline-block"></span>
+                            得獎名單
                         </h2>
-                        <span class="text-xs text-slate-400 font-medium">已過關 <strong id="host-rank-count" class="text-[#1CA3B0]">0</strong> 人・顯示最快 10 名</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-slate-400 font-bold">總計 <span id="host-total">0</span> 張</span>
+                            <span id="host-pool-status" class="text-xs font-extrabold px-3 py-1 rounded-full bg-teal-50 text-[#1CA3B0] border border-teal-200">
+                                抽獎進行中
+                            </span>
+                        </div>
                     </div>
-                    <div id="host-rank-board" class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5"></div>
+                    <div id="host-prize-board" class="space-y-3">
+                        <!-- JS 動態渲染 -->
+                    </div>
                 </div>
 
-                <!-- 全場籤紙狀態總覽牆 -->
-                <div class="saas-card rounded-2xl p-4 sm:p-5 flex-grow flex flex-col">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
-                        <span class="text-sm sm:text-base font-black text-slate-800">
-                            全場籤紙即時狀態總覽（水藍＝可抽 / 淺灰＝已抽出）
-                        </span>
-                        <span id="host-pool-status" class="text-xs font-extrabold px-3 py-1 rounded-full bg-teal-50 text-[#1CA3B0] border border-teal-200">
-                            抽獎進行中
-                        </span>
-                    </div>
-                    <div id="host-ticket-grid" class="grid grid-cols-5 sm:grid-cols-6 md:grid-cols-8 gap-2.5 my-auto">
-                        <!-- JS 動態渲染大螢幕籤紙狀態 -->
-                    </div>
+                <!-- 精簡籤紙狀態 -->
+                <div class="saas-card rounded-2xl px-4 py-3">
+                    <div class="text-xs font-bold text-slate-400 mb-2">籤紙狀態（水藍＝可抽／灰＝已抽出）</div>
+                    <div id="host-ticket-grid" class="flex flex-wrap gap-1.5"></div>
                 </div>
             </section>
         </main>
@@ -1367,33 +1363,39 @@
                 passHint.classList.add('hidden');
             }
 
-            // 1. 左側賞品剩餘看板 (含進度條)
+            const ticketNo = (t) => String(t.ticketNumber).padStart(2, '0');
+
+            // 1. 得獎名單：每個賞別底下列出抽中的人與過關時間
             const board = document.getElementById('host-prize-board');
             board.innerHTML = data.prizes.map((p, idx) => {
                 const badge = p.isGrand ? GRAND_BADGE_THEME : (p.badgeBg || SAAS_BADGE_THEMES[idx % SAAS_BADGE_THEMES.length]);
-                const rem = data.tickets.filter(t => t.prizeId === p.id && !t.isDrawn).length;
-                const soldOut = rem === 0;
-                const pct = p.count > 0 ? Math.round((rem / p.count) * 100) : 0;
+                const own = data.tickets.filter(t => t.prizeId === p.id);
+                const winners = own.filter(t => t.isDrawn).sort((a, b) => (a.order || 0) - (b.order || 0));
+                const rem = own.length - winners.length;
+
+                const winnerCards = winners.map(t => `
+                    <div class="min-w-0 rounded-xl px-3 py-2 border ${p.isGrand ? 'bg-amber-50 border-amber-300' : 'bg-teal-50/60 border-teal-200'}">
+                        <div class="font-black text-base sm:text-lg text-slate-800 truncate">${escapeHTML(t.winnerName || '')}</div>
+                        <div class="flex items-center justify-between gap-2 text-xs font-bold mt-0.5">
+                            <span class="text-slate-400">NO.${ticketNo(t)}</span>
+                            <span class="tabular-nums whitespace-nowrap ${t.clearTimeMs > 0 ? 'text-[#1CA3B0]' : 'text-slate-300'}">⏱ ${formatClearTime(t.clearTimeMs)}</span>
+                        </div>
+                    </div>
+                `).join('');
+                const pendingCard = rem > 0
+                    ? `<div class="rounded-xl px-3 py-2 border border-dashed border-slate-300 text-slate-400 text-xs font-bold flex items-center justify-center text-center">還有 ${rem} 個待抽出</div>`
+                    : '';
 
                 return `
-                    <div class="p-3 rounded-2xl border transition ${
-                        soldOut ? 'bg-slate-50 border-slate-200/70 opacity-55' : (p.isGrand ? 'bg-amber-50/40 border-amber-200' : 'bg-white border-slate-200/80')
-                    }">
-                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <div class="rounded-2xl border p-3 ${p.isGrand ? 'bg-amber-50/40 border-amber-200' : 'bg-white border-slate-200/80'}">
+                        <div class="flex items-center justify-between gap-2 mb-2">
                             <div class="flex items-center gap-2 min-w-0">
-                                <span class="px-2.5 py-0.5 rounded-full font-black text-xs flex-shrink-0 ${badge}">${escapeHTML(p.rank)}</span>
-                                <span class="font-bold text-xs sm:text-sm text-slate-800 truncate ${soldOut ? 'line-through text-slate-400' : ''}">${escapeHTML(p.name)}</span>
+                                <span class="px-3 py-0.5 rounded-full font-black text-sm flex-shrink-0 ${badge}">${escapeHTML(p.rank)}</span>
+                                <span class="font-bold text-sm sm:text-base text-slate-800 truncate">${escapeHTML(p.name)}</span>
                             </div>
-                            <div class="text-right flex-shrink-0">
-                                ${soldOut 
-                                    ? '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-500 text-[11px] font-bold">已抽完</span>'
-                                    : `<span class="text-base font-black ${p.isGrand ? 'text-amber-600' : 'text-[#1CA3B0]'}">${rem}</span><span class="text-xs text-slate-400">/${p.count}</span>`
-                                }
-                            </div>
+                            <span class="flex-shrink-0 text-xs font-bold text-slate-400">已抽出 <span class="text-base font-black ${p.isGrand ? 'text-amber-600' : 'text-[#1CA3B0]'}">${winners.length}</span>/${own.length}</span>
                         </div>
-                        <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                            <div class="h-full rounded-full transition-all duration-500 ${p.isGrand ? 'bg-amber-400' : 'bg-[#2EB5C0]'}" style="width: ${pct}%"></div>
-                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">${winnerCards}${pendingCard}</div>
                     </div>
                 `;
             }).join('');
@@ -1407,19 +1409,19 @@
                     <div class="flex-shrink-0 bg-slate-50 border ${t.isGrand ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200/80'} rounded-2xl px-3.5 py-2 flex items-center gap-2.5">
                         <span class="px-2.5 py-0.5 rounded-full font-black text-xs ${t.badgeBg}">${escapeHTML(t.rank)}</span>
                         <div class="text-xs">
-                            <div class="font-extrabold text-slate-800">${escapeHTML(t.winnerName)}</div>
+                            <div class="font-extrabold text-slate-800">${escapeHTML(t.winnerName)}${t.clearTimeMs > 0 ? `<span class="ml-1.5 font-bold text-[#1CA3B0] tabular-nums">⏱ ${formatClearTime(t.clearTimeMs)}</span>` : ''}</div>
                             <div class="text-slate-500 truncate max-w-[145px]">${escapeHTML(t.prizeName)}</div>
                         </div>
                     </div>
                 `).join('');
             }
 
-            // 過關時間排行榜
+            // 3. 過關時間排行榜（最快 10 名）
             const ranking = buildClearTimeRanking(data.tickets);
             document.getElementById('host-rank-count').textContent = ranking.length;
             const rankBoard = document.getElementById('host-rank-board');
             if (ranking.length === 0) {
-                rankBoard.innerHTML = `<div class="text-xs text-slate-400 py-2 sm:col-span-2">尚無過關紀錄，等第一位同事打倒魔王...</div>`;
+                rankBoard.innerHTML = `<div class="text-xs text-slate-400 py-2">尚無過關紀錄，等第一位同事打倒魔王...</div>`;
             } else {
                 const medals = ['🥇', '🥈', '🥉'];
                 rankBoard.innerHTML = ranking.slice(0, 10).map((r, i) => `
@@ -1431,31 +1433,13 @@
                 `).join('');
             }
 
-            // 3. 全場籤紙狀態總覽牆
+            // 4. 精簡籤紙狀態
             const grid = document.getElementById('host-ticket-grid');
-            grid.innerHTML = data.tickets.map(t => {
-                if (t.isDrawn) {
-                    return `
-                        <div class="kuji-ticket drawn rounded-xl p-1.5 flex flex-col items-center justify-center h-16 sm:h-20 text-center">
-                            <span class="text-[10px] font-bold">NO.${String(t.ticketNumber).padStart(2, '0')}</span>
-                            <span class="text-xs font-black ${t.isGrand ? 'text-amber-500' : 'text-[#1CA3B0]'} mt-0.5">${escapeHTML(t.rank)}</span>
-                            <span class="text-[10px] text-slate-500 truncate w-full px-1 font-medium">${escapeHTML(t.winnerName || '')}</span>
-                        </div>
-                    `;
-                } else {
-                    return `
-                        <div class="kuji-ticket rounded-xl p-1.5 flex items-center justify-between h-16 sm:h-20">
-                            <div class="w-[28%] h-full flex items-center justify-center text-[#1CA3B0] font-black text-[9px] leading-tight">
-                                一番賞
-                            </div>
-                            <div class="w-[72%] flex flex-col items-center justify-center">
-                                <span class="text-lg sm:text-xl font-black text-slate-800">${String(t.ticketNumber).padStart(2, '0')}</span>
-                                <span class="text-[9px] text-[#2EB5C0] font-bold">待抽出</span>
-                            </div>
-                        </div>
-                    `;
-                }
-            }).join('');
+            grid.innerHTML = data.tickets.map(t => `
+                <span class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-black border ${
+                    t.isDrawn ? 'bg-slate-100 border-slate-200 text-slate-300' : 'bg-teal-50 border-teal-300 text-[#1CA3B0]'
+                }">${ticketNo(t)}</span>
+            `).join('');
 
             const statusBadge = document.getElementById('host-pool-status');
             if (remaining === 0) {
