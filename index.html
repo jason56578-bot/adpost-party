@@ -602,6 +602,18 @@
                     </div>
                 </div>
 
+                <!-- 打魔王過關時間排行榜 -->
+                <div class="saas-card rounded-2xl p-4">
+                    <div class="flex items-center justify-between mb-2.5">
+                        <h2 class="text-sm sm:text-base font-black text-slate-800 flex items-center gap-2">
+                            <span class="w-2.5 h-6 rounded-full bg-amber-400 inline-block"></span>
+                            打魔王過關時間排行榜
+                        </h2>
+                        <span class="text-xs text-slate-400 font-medium">已過關 <strong id="host-rank-count" class="text-[#1CA3B0]">0</strong> 人・顯示最快 10 名</span>
+                    </div>
+                    <div id="host-rank-board" class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5"></div>
+                </div>
+
                 <!-- 全場籤紙狀態總覽牆 -->
                 <div class="saas-card rounded-2xl p-4 sm:p-5 flex-grow flex flex-col">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
@@ -909,6 +921,7 @@
                             <th class="p-3">籤號</th>
                             <th class="p-3">賞別</th>
                             <th class="p-3">獎品名稱</th>
+                            <th class="p-3">過關時間</th>
                             <th class="p-3 hidden md:table-cell">抽出時間</th>
                         </tr>
                     </thead>
@@ -1115,6 +1128,7 @@
                 winnerName: null,
                 winnerDept: null,
                 drawnAt: null,
+                clearTimeMs: null,
                 order: 0
             }));
         }
@@ -1394,6 +1408,23 @@
                             <div class="font-extrabold text-slate-800">${escapeHTML(t.winnerName)}</div>
                             <div class="text-slate-500 truncate max-w-[145px]">${escapeHTML(t.prizeName)}</div>
                         </div>
+                    </div>
+                `).join('');
+            }
+
+            // 過關時間排行榜
+            const ranking = buildClearTimeRanking(data.tickets);
+            document.getElementById('host-rank-count').textContent = ranking.length;
+            const rankBoard = document.getElementById('host-rank-board');
+            if (ranking.length === 0) {
+                rankBoard.innerHTML = `<div class="text-xs text-slate-400 py-2 sm:col-span-2">尚無過關紀錄，等第一位同事打倒魔王...</div>`;
+            } else {
+                const medals = ['🥇', '🥈', '🥉'];
+                rankBoard.innerHTML = ranking.slice(0, 10).map((r, i) => `
+                    <div class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl border ${i < 3 ? 'bg-amber-50/60 border-amber-200' : 'bg-slate-50 border-slate-200/80'}">
+                        <span class="w-7 text-center font-black ${i < 3 ? 'text-lg' : 'text-sm text-slate-400'}">${medals[i] || i + 1}</span>
+                        <span class="flex-1 min-w-0 truncate font-extrabold text-sm text-slate-800">${escapeHTML(r.name)}</span>
+                        <span class="font-black text-sm tabular-nums ${i < 3 ? 'text-amber-600' : 'text-[#1CA3B0]'}">${formatClearTime(r.ms)}</span>
                     </div>
                 `).join('');
             }
@@ -1842,8 +1873,47 @@
             if (!e.data || e.data.type !== 'weiya-boss-win') return;
             const pending = window.kujiState.pendingTearTicket;
             if (!pending || !frame.dataset.running) return;
+            saveClearTime(pending.ticket.ticketNumber, Number(e.data.time));
             startKujibikidoCutscene(pending.ticket);
         });
+
+        function formatClearTime(ms) {
+            return ms > 0 ? `${(ms / 1000).toFixed(2)} 秒` : '—';
+        }
+
+        // 把打倒魔王的秒數記在這張籤上（只記第一次過關，重播不會覆蓋）
+        async function saveClearTime(ticketNumber, ms) {
+            if (!currentUser || !Number.isFinite(ms) || ms <= 0) return;
+            const roomRef = getRoomDocRef();
+            try {
+                await runTransaction(db, async (transaction) => {
+                    const snap = await transaction.get(roomRef);
+                    if (!snap.exists()) return;
+                    const tickets = [...snap.data().tickets];
+                    const idx = tickets.findIndex(t => t.ticketNumber === ticketNumber);
+                    if (idx === -1) return;
+                    const t = tickets[idx];
+                    if (!t.isDrawn || t.winnerUid !== currentUser.uid || t.clearTimeMs > 0) return;
+                    tickets[idx] = { ...t, clearTimeMs: Math.round(ms) };
+                    transaction.update(roomRef, { tickets });
+                });
+            } catch (err) {
+                console.error("過關時間儲存失敗:", err);
+                showToast("過關時間沒有存到排行榜（不影響中獎結果）", "error");
+            }
+        }
+
+        // 每人取最快的一次，由快到慢排序
+        function buildClearTimeRanking(tickets) {
+            const best = new Map();
+            tickets.forEach(t => {
+                if (!t.isDrawn || !(t.clearTimeMs > 0)) return;
+                const key = t.winnerUid || t.winnerName;
+                const prev = best.get(key);
+                if (!prev || t.clearTimeMs < prev.ms) best.set(key, { name: t.winnerName || '', ms: t.clearTimeMs });
+            });
+            return [...best.values()].sort((a, b) => a.ms - b.ms);
+        }
 
         window.skipToFinalPrizeCard = function() {
             if (!window.kujiState.pendingTearTicket) return;
@@ -2445,7 +2515,7 @@
             document.getElementById('host-history-count').textContent = totalRecords;
 
             if (totalRecords === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400">目前尚未有任何中獎紀錄</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-400">目前尚未有任何中獎紀錄</td></tr>`;
             } else {
                 let rowsHtml = drawn.map(t => `
                     <tr class="hover:bg-slate-50">
@@ -2454,6 +2524,7 @@
                         <td class="p-3 font-black text-[#1CA3B0]">NO.${String(t.ticketNumber).padStart(2, '0')}</td>
                         <td class="p-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-black ${t.badgeBg}">${escapeHTML(t.rank)}</span></td>
                         <td class="p-3 text-slate-800 font-bold">${escapeHTML(t.prizeName)}</td>
+                        <td class="p-3 font-bold text-slate-700 tabular-nums whitespace-nowrap">${formatClearTime(t.clearTimeMs)}</td>
                         <td class="p-3 text-xs text-slate-400 hidden md:table-cell">${t.drawnAt || ''}</td>
                     </tr>
                 `).join('');
@@ -2473,7 +2544,7 @@
             }
             const lines = [
                 `【${data.eventTitle} - 中獎名單】`,
-                ...drawn.map(t => `第${t.order}抽 | ${t.winnerName} | 籤號:${t.ticketNumber} | ${t.rank} - ${t.prizeName} (${t.drawnAt})`)
+                ...drawn.map(t => `第${t.order}抽 | ${t.winnerName} | 籤號:${t.ticketNumber} | ${t.rank} - ${t.prizeName} | 過關:${formatClearTime(t.clearTimeMs)} (${t.drawnAt})`)
             ];
             copyTextToClipboard(lines.join('\n'), '已複製完整中獎名單到剪貼簿！');
         };
@@ -2486,9 +2557,9 @@
                 showToast('目前沒有紀錄可匯出', 'info');
                 return;
             }
-            let csv = '\uFEFF抽出順序,中獎人姓名,籤紙號碼,賞別,獎品名稱,抽出時間\n';
+            let csv = '\uFEFF抽出順序,中獎人姓名,籤紙號碼,賞別,獎品名稱,過關秒數,抽出時間\n';
             drawn.forEach(t => {
-                csv += `${t.order},"${(t.winnerName||'').replace(/"/g,'""')}",${t.ticketNumber},"${t.rank}","${t.prizeName.replace(/"/g,'""')}",${t.drawnAt||''}\n`;
+                csv += `${t.order},"${(t.winnerName||'').replace(/"/g,'""')}",${t.ticketNumber},"${t.rank}","${t.prizeName.replace(/"/g,'""')}",${t.clearTimeMs > 0 ? (t.clearTimeMs / 1000).toFixed(2) : ''},${t.drawnAt||''}\n`;
             });
 
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
