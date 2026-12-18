@@ -29,8 +29,10 @@ function beamFade() {
   });
   return beamMap;
 }
+// 光柱材質用完放回來重複使用：每次都丟掉重建的話，著色器會跟著被釋放再重新編譯，畫面會卡一下
+const glowPool = [];
 function glowMat() {
-  return new THREE.MeshBasicMaterial({ map: beamFade(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  return glowPool.pop() || new THREE.MeshBasicMaterial({ map: beamFade(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 }
 
 const NOTE_H = 11, NOTE_FALL = 0.5;
@@ -82,7 +84,7 @@ export function createBeam(radius, count) {
       m.scale.setScalar(1.5 * shrink);
     }
   }
-  function dispose() { outer.material.dispose(); core.material.dispose(); }
+  function dispose() { glowPool.push(outer.material, core.material); }
   return { group, update, dispose };
 }
 
@@ -150,9 +152,10 @@ function crackTextures() {
 export function buildCracks(scene) {
   const geo = new THREE.PlaneGeometry(2, 2), LIFE = 2.6, GLOW = 0.9;
   const variants = Array.from({ length: 4 }, crackTextures);
+  // 一開始就掛上貼圖：之後換貼圖不必重新編譯著色器，戰鬥中才不會卡一下
   const pool = Array.from({ length: 8 }, (_, i) => {
-    const crack = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
-    const glow = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const crack = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: variants[0].crack, transparent: true, depthWrite: false }));
+    const glow = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: variants[0].glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     crack.rotation.x = glow.rotation.x = -Math.PI / 2;
     crack.position.y = 0.06 + i * 0.002;
     glow.position.y = crack.position.y + 0.001;
@@ -168,7 +171,6 @@ export function buildCracks(scene) {
       next = (next + 1) % pool.length;
       p.life = LIFE;
       p.crack.material.map = v.crack; p.glow.material.map = v.glow;
-      p.crack.material.needsUpdate = p.glow.material.needsUpdate = true;
       const rz = Math.random() * Math.PI * 2;
       for (const m of [p.crack, p.glow]) {
         m.position.x = x; m.position.z = z;

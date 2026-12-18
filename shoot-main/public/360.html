@@ -364,15 +364,15 @@ const updateChristmas = buildChristmas(scene, ARENA_R);
 let poseHero = () => {}, poseBoss = () => {};
 createHero(scene)
   .catch((err) => { console.error('英雄模型載入失敗，改用立繪', err); return createActor(scene, false); })
-  .then((pose) => { poseHero = pose; });
+  .then((pose) => { poseHero = pose; prewarm(); });
 createBoss(scene)
   .catch((err) => { console.error('魔王模型載入失敗，改用立繪', err); return createActor(scene, true); })
-  .then((pose) => { poseBoss = pose; });
+  .then((pose) => { poseBoss = pose; prewarm(); });
 
 // 周圍的同事：觀戰加油、打電腦、開會、喝咖啡
 let updateStaff = () => {};
 createStaff(scene, ARENA_R)
-  .then((fn) => { updateStaff = fn; })
+  .then((fn) => { updateStaff = fn; prewarm(); })
   .catch((err) => console.error('同事模型載入失敗', err));
 
 const texLoader = new THREE.TextureLoader();
@@ -416,6 +416,35 @@ const hazardGroup = new THREE.Group();
 scene.add(hazardGroup);
 
 const particleGeo = new THREE.BoxGeometry(0.2, 0.2, 0.2);
+
+// 預熱：戰鬥中才會出現的東西（子彈、光柱、粒子、紅圈）先各放一個隱形的在場景裡，
+// 開打前就把著色器編譯好，並讓它一直被佔用、不會被釋放；不然第一次出現或每次重編都會卡一下
+const warm = new THREE.Group();
+warm.visible = false;
+{
+  const stack = createStack(stackGeo);
+  stack.castShadow = true;
+  warm.add(
+    createClaim(false), createClaim(true), stack, createOvertime(), createBeam(1, 1).group,
+    new THREE.Mesh(particleGeo, new THREE.MeshBasicMaterial({ color: 0xffffff })),
+    new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 8), new THREE.MeshBasicMaterial({ color: 0xff2a55, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }))
+  );
+}
+warm.scale.setScalar(0.01);
+warm.position.y = -1;        // 縮到很小藏在地板下，預熱時真的畫一次也看不到
+warm.traverse((o) => { o.frustumCulled = false; });
+scene.add(warm);
+function prewarm() {
+  // 實際畫面是先畫到後處理的緩衝區，著色器版本跟直接畫到螢幕不同，所以要在同樣的條件下編譯
+  try {
+    renderer.setRenderTarget(composer.readBuffer);
+    renderer.compile(scene, camera);
+    warm.visible = true;
+    renderer.render(scene, camera);
+  } catch (err) { console.error(err); }
+  warm.visible = false;
+  renderer.setRenderTarget(null);
+}
 
 // =====================================================================
 //  遊戲狀態
@@ -1232,7 +1261,7 @@ function updateMuteBtn() { $('muteBtn').textContent = muted ? '🔇 音樂與音
 updateMuteBtn();
 
 function beginRun() {
-  initAudio(); resetGame(); resetInput(); showOverlay(null);
+  initAudio(); resetGame(); resetInput(); showOverlay(null); prewarm();
   countdownTimer = 5; lastCountdownNum = 0; state = 'countdown';
 }
 $('startBtn').onclick = beginRun;
